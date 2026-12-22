@@ -50,3 +50,6 @@ export const handler = async (req, res) => {
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   http.createServer(handler).listen(Number(process.env.PORT || 3000), '0.0.0.0');
 }
+
+// Vercel Node entrypoint compatibility: expose the HTTP handler as the default export.
+export default handler;
