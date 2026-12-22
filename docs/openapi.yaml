@@ -1,8 +1,8 @@
 openapi: 3.0.3
 info:
-  title: ERIMAR MARK 7 PUBLIC Plan API
-  version: 0.3.0
-  description: Read-only capabilities and plan-only project route. No code execution or deployment.
+  title: ERIMAR MARK 7 Public Controller API
+  version: 0.4.0
+  description: Public read-only connector catalog and GitHub public repository reader, plus plan-only planning API. No writes or deployments.
 servers:
   - url: https://YOUR-APP-DOMAIN.example
 paths:
@@ -13,6 +13,63 @@ paths:
       responses:
         '200':
           description: Healthy
+  /api/connectors:
+    get:
+      operationId: listMark7Connectors
+      summary: List connector catalog and safety policy
+      responses:
+        '200':
+          description: Connector catalog
+  /api/connectors/github/repository:
+    get:
+      operationId: readPublicGitHubRepository
+      summary: Read metadata for a public GitHub repository
+      parameters:
+        - in: query
+          name: owner
+          required: true
+          schema: { type: string, maxLength: 39 }
+        - in: query
+          name: repo
+          required: true
+          schema: { type: string, maxLength: 100 }
+      responses:
+        '200':
+          description: Public repository metadata
+        '400':
+          description: Invalid repository
+        '404':
+          description: Repository not found or not public
+  /api/connectors/github/contents:
+    get:
+      operationId: readPublicGitHubContents
+      summary: Read a file or directory from a public GitHub repository
+      parameters:
+        - in: query
+          name: owner
+          required: true
+          schema: { type: string }
+        - in: query
+          name: repo
+          required: true
+          schema: { type: string }
+        - in: query
+          name: path
+          required: false
+          schema: { type: string, maxLength: 500 }
+        - in: query
+          name: ref
+          required: false
+          schema: { type: string, maxLength: 128 }
+      responses:
+        '200':
+          description: Public file or directory
+        '400':
+          description: Invalid path or repository
+        '404':
+          description: File or repository not found
+        '413':
+          description: File too large
   /api/capabilities:
     get:
       operationId: listMark7Capabilities

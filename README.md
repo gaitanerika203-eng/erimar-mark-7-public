@@ -1,30 +1,39 @@
-# ERIMAR MARK 7 PUBLIC · v0.3.0
+# ERIMAR MARK 7 PUBLIC · v0.4.0
 
 ![ERIMAR MARK 7 logo](assets/mark7-icon.png)
 
-**Public, portable, privacy-conscious planning assistant.** Commercial Matrix Gold identity. Separate from all private ERIMAR systems.
+**Public, portable, privacy-conscious software controller prototype.** Commercial Matrix Gold identity. Separate from all private ERIMAR systems.
 
 ## Included
-- Original ChatGPT/Codex public agent skill and icon, preserved from v0.2.1.
-- Executable Node.js 22 planning API: `/healthz`, `/api/capabilities`, `/api/plan`, `/api/telemetry`.
-- SOMAS → SOMAX → TROPIC → MCI → MCSIPIM → AttentiCI route representation, with **plan-only** semantics.
-- SOMAX capability normalization/deduplication and allowlisted privacy-safe AttentiCI metrics.
-- Ubuntu, Docker Compose, Vercel, Netlify, Render deployment adapters.
-- Node built-in tests and `.env.example`; no provider keys or paid services.
+- Node.js 22 API and Spanish operator dashboard.
+- Read-only connector catalog: GitHub Public is active; OpenAPI, MCP over HTTP and Dify are planned adapters; private ERIMAR services remain disabled until separately authorized.
+- Real read-only GitHub public repository metadata and file lookup through a fixed GitHub API origin. No GitHub token is required.
+- Existing SOMAX planning route and privacy-safe ephemeral telemetry.
+- Human approval policy: no write, deployment, deletion, billing or permission-changing action is exposed.
+- Node built-in tests; no dependencies, provider keys or paid services.
 
-## Test locally
+## Run locally
 ```bash
 npm test
 npm start
+# Open http://localhost:3000
 curl http://localhost:3000/healthz
-curl -H 'Content-Type: application/json' -d '{"goal":"Create a store", "capabilities":["architecture","testing"]}' http://localhost:3000/api/plan
+curl http://localhost:3000/api/connectors
+curl "http://localhost:3000/api/connectors/github/repository?owner=octocat&repo=Hello-World"
+curl "http://localhost:3000/api/connectors/github/contents?owner=octocat&repo=Hello-World&path=README"
 ```
 
-## Usage limits
-This is **not** a production multi-tenant SaaS, deployed hosting platform or Dify-native plugin. All provider deployments are unconfigured templates; no customer databases, live MCP workers, integrations with private ERIMAR STYLE/VITRINA systems, or persistent telemetry services are embedded. Events exist only in each running process and do not contain prompts, tokens, client identifiers, emails or IPs. Do not expose publicly to high traffic without rate limiting, authentication and observability safeguards.
+## API
+- `GET /` — MARK 7 controller dashboard.
+- `GET /healthz` — service health and operating mode.
+- `GET /api/connectors` — connector catalog and active safety policy.
+- `GET /api/connectors/github/repository?owner=OWNER&repo=REPO` — public repository metadata.
+- `GET /api/connectors/github/contents?owner=OWNER&repo=REPO&path=PATH&ref=REF` — public file or directory contents.
+- `GET /api/capabilities`, `GET /api/telemetry`, `POST /api/plan` — planning API.
 
-Read [deployment guide](docs/DEPLOY.md) and [privacy policy](PRIVACY.md). All changes to production and external services require user authorization.
+## Important boundaries
+This is a first operational slice, **not yet a production multi-tenant SaaS, general-purpose proxy, arbitrary MCP executor, or Dify Marketplace plugin**. GitHub access is public and read-only. No private repositories, Git writes, OAuth grants, external deployments, credentials, customer database, or persistent telemetry are supported. OpenAPI/MCP/Dify and private ERIMAR integrations are catalog entries only until implemented and separately authorized.
 
-**Rights reserved unless a separate LICENSE grants permission.** Marketplace eligibility and distribution rights must be reviewed separately.
+Never add provider tokens to this public repository. Do not turn this service into an unrestricted URL proxy or remote-code-execution endpoint. Before exposing it to public traffic, add authentication, rate limiting, tenant isolation, monitoring and a security review. Review [deployment guide](docs/DEPLOY.md), [controller onboarding](docs/CONTROLLER-ONBOARDING.md) and [privacy policy](PRIVACY.md).
 
-For a user-owned Dify HTTP/OpenAPI tool after deployment, start from [OpenAPI draft](docs/openapi.yaml), replace its placeholder server URL, and validate against the actual runtime. This is not a Dify-native Marketplace package.
+**Rights reserved unless a separate LICENSE grants permission.** Marketplace eligibility and distribution rights must be reviewed separately. All production and external-service changes require explicit user authorization.
