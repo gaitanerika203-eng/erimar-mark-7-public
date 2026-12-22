@@ -1,0 +1,2 @@
+# Native Dify plugin source is packaged by its dedicated workflow, not deployed as Vercel Python functions.
+dify/
