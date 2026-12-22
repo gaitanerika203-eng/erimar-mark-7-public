@@ -13,6 +13,8 @@ The standalone public backend source is in `server/mark7-plan-api/`. Its impleme
 
 ## Install and test
 
+See the complete [public installation guide](./INSTALLATION.md).
+
 1. Download the `.difypkg` from the successful [Dify package workflow](https://github.com/gaitanerika203-eng/erimar-mark-7-public/actions/workflows/dify-package-cloud.yml). The workflow produces the current packaged version from `main`.
 2. In a test Dify workspace, install the package and configure its tool credentials:
    `api_base_url=https://erimar-mark7-dify-api.vercel.app`
@@ -21,6 +23,10 @@ The standalone public backend source is in `server/mark7-plan-api/`. Its impleme
 4. Run `plan_project` with `goal="Create a demo ecommerce website"`, `kind="ecommerce"`. Successful responses contain `mode:"plan-only"` and `requires_human_approval:true`.
 
 **Do not reuse** `ADMIN_SECRET_KEY`, `CLIENT_SECRET_KEY`, `JWT_SECRET`, `LINK_MESH_TOKEN` or an ERIMAR STYLE AI key. They authenticate different ERIMAR components.
+
+## Distribution to other Dify users
+
+The repository and package workflow support manual distribution. Each Dify administrator installs the package in their own workspace and configures their own tenant-specific token. GitHub publication does not automatically publish the plugin to the Dify Marketplace; Marketplace submission and review are separate. The connector does not grant access to other users' private workspaces, plugins or credentials.
 
 ## Verification and release
 
