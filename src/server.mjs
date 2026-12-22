@@ -1,4 +1,5 @@
 import http from 'node:http';
+import { fileURLToPath } from 'node:url';
 import { readFileSync } from 'node:fs';
 import { capabilities, metrics, plan } from './core.mjs';
 import { connectorCatalog, readPublicRepository, readPublicFile } from './connectors.mjs';
@@ -46,6 +47,6 @@ export const handler = (req, res) => {
   return json(res, 404, { error: 'not_found' });
 };
 
-if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).href) {
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   http.createServer(handler).listen(Number(process.env.PORT || 3000), '0.0.0.0');
 }
