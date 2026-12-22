@@ -1,12 +1,14 @@
-# Deployment guide (templates only)
+# Deployment guide
 
-- **Ubuntu**: install Node 22+, run `npm test && npm start`, configure firewall and TLS reverse proxy, avoid running as root.
-- **Docker**: run `docker compose up --build` on a controlled host; service binds to `127.0.0.1:3000` and needs TLS proxy for public use. Docker CLI availability was not verified here.
-- **Render**: import `render.yaml` and review available billing/plan settings. Automatic deployment is disabled.
-- **Vercel**: use `api/index.mjs` with `vercel.json` as serverless adapter; telemetry remains ephemeral and non-global.
-- **Netlify**: use `netlify/functions/mark7.mjs` and `public/index.html`; function metrics remain ephemeral and non-global.
-- **Dify**: these files are NOT a native Dify Marketplace plugin yet. A proper SDK package, validated plugin manifest, tests, license compatibility and Marketplace approval are needed. Alternatively, connect an independently deployed HTTPS API as a Dify tool after authorization.
+- **Local / Ubuntu**: install Node.js 22+, run `npm test && npm start`, then open `http://localhost:3000`. For a public host, use a non-root service account, firewall and TLS reverse proxy.
+- **Docker**: use the existing Compose template only after reviewing its bind address and resource limits. Docker CLI availability has not been verified in this task.
+- **Render / Vercel / Netlify**: existing deployment adapters are templates. Review build settings, root directory, billing tier and environment before any deployment. No deployment was triggered by this branch.
+- **Dify**: import `docs/openapi.yaml` as an OpenAPI tool only after MARK 7 has a verified HTTPS origin. This is not a native Dify Marketplace plugin; plugin packaging, compatibility and Marketplace review remain separate work.
 
-SOMAX is a request normalizer and deduplicator. SOMAS, TROPIC, MCI, MCSIPIM and AttentiCI names define planned stages; no real remote agent, worker queue, automatic CI/CD, payments, external AI model or connected database is shipped. The implementation is intentionally limited to plan-only actions.
+## Current v0.4.0 runtime
 
-Before public service: add per-user auth/tenant isolation, rate limiting, persistent encrypted state with retention, deployment rollback, monitoring and security review. Never log secrets or customer content.
+The Node server exposes a dashboard, health check, connector catalog, read-only public GitHub repository/file lookup, planning API and ephemeral telemetry. GitHub requests are GET-only and use the fixed `api.github.com` host. The runtime does not accept arbitrary upstream URLs, access private repositories, write to GitHub, execute MCP tools, call external AI models or deploy software.
+
+## Before public exposure
+
+Add authentication, per-user authorization/tenant isolation, rate limiting, monitoring and a security review. Add credentials only through a managed secret store and never commit tokens or .env files. Each connector needs a documented owner, minimum scopes, data classification, revocation steps and isolated tests. Writes, deployments, billing, deletion and permission changes remain disabled until separately implemented and explicitly approved.
