@@ -1,10 +1,8 @@
 import http from 'node:http';
 import { fileURLToPath } from 'node:url';
-import { readFileSync } from 'node:fs';
 import { capabilities, metrics, plan } from './core.mjs';
 import { connectorCatalog, readPublicRepository, readPublicFile } from './connectors.mjs';
 
-const dashboard = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
 const json = (res, code, data) => {
   res.writeHead(code, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' });
   res.end(JSON.stringify(data));
@@ -13,10 +11,12 @@ const asyncRoute = (res, operation) => operation
   .then(data => json(res, 200, data))
   .catch(error => json(res, Number(error.statusCode) || 500, { error: error.message || 'internal_error' }));
 
-export const handler = (req, res) => {
+export const handler = async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
   const path = url.pathname;
   if (req.method === 'GET' && path === '/') {
+    const { readFileSync } = await import('node:fs');
+    const dashboard = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
     res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' });
     return res.end(dashboard);
   }
