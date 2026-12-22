@@ -13,7 +13,7 @@ const asyncRoute = (res, operation) => operation
 
 export const handler = async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
-  const path = url.pathname;
+  const path = url.searchParams.get('__path') || url.pathname;
   if (req.method === 'GET' && path === '/') {
     const { readFileSync } = await import('node:fs');
     const dashboard = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
