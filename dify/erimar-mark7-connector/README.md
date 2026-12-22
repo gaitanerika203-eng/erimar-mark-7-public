@@ -2,34 +2,61 @@
 
 **Public connector, isolated planning API.** This native Dify tool sends `goal` and `kind` to a separately deployed, authorized HTTPS `POST /api/plan` endpoint. It returns a reference project plan. It **does not** invoke any proprietary SOMAX engine or run code, Git operations, deployment, or paid model requests.
 
+## Source repository
+
+- Monorepo: https://github.com/gaitanerika203-eng/erimar-mark-7-public
+- Plugin directory: `dify/erimar-mark7-connector/`
+- Public installation notes: https://github.com/gaitanerika203-eng/erimar-mark-7-public/blob/main/docs/DIFY-PUBLIC-INSTALL.md
+
 ## Hosted endpoint
 
 - HTTPS origin: **https://erimar-mark7-dify-api.vercel.app**
 - Health probe: https://erimar-mark7-dify-api.vercel.app/api/health (no secrets)
 - Plan endpoint: `POST https://erimar-mark7-dify-api.vercel.app/api/plan` (bearer token required)
-- Status: the backend is deployed, but **planning is disabled until per-installation credentials and distributed quotas are configured**. A health 200 does not mean the Dify connector is ready.
+- Status: backend code is merged, but **planning remains disabled until per-installation credentials and distributed quotas are configured and production is updated**. A health 200 does not mean the Dify connector is ready.
 
 The standalone public backend source is in `server/mark7-plan-api/`. Its implementation is reference planning only; private ERIMAR LINK API, STYLE, VITRINA and SOMAX are not bundled.
 
-## Install and test
+## Install in a Dify workspace
 
-1. Download the `.difypkg` from the successful [Dify package workflow](https://github.com/gaitanerika203-eng/erimar-mark-7-public/actions/workflows/dify-package-cloud.yml). The workflow produces the current packaged version from `main`.
-2. In a test Dify workspace, install the package and configure its tool credentials:
-   `api_base_url=https://erimar-mark7-dify-api.vercel.app`
-   `api_token=<separately issued MARK7_DIFY_API_TOKEN for this installation>`
-3. The API operator must first enable the gateway, store a separate random token in Vercel, configure shared Redis-backed per-tenant quotas, and redeploy. Do not paste these secrets into GitHub or this README.
-4. Run `plan_project` with `goal="Create a demo ecommerce website"`, `kind="ecommerce"`. Successful responses contain `mode:"plan-only"` and `requires_human_approval:true`.
+### Recommended current path: install the packaged plugin
 
-**Do not reuse** `ADMIN_SECRET_KEY`, `CLIENT_SECRET_KEY`, `JWT_SECRET`, `LINK_MESH_TOKEN` or an ERIMAR STYLE AI key. They authenticate different ERIMAR components.
+1. Open the successful **Dify package workflow** in GitHub Actions: https://github.com/gaitanerika203-eng/erimar-mark-7-public/actions/workflows/dify-package-cloud.yml
+2. Open a successful run and download artifact `erimar-mark7-dify-v0.1.1`.
+3. Extract the artifact ZIP to obtain `erimar_mark7_connector-0.1.1.difypkg`.
+4. In Dify, open **Plugins → Install Plugin → Local Package File** (the exact label may vary by Dify version) and upload the `.difypkg`.
+5. Configure the plugin credentials for your own installation:
+   - `api_base_url=https://erimar-mark7-dify-api.vercel.app`
+   - `api_token=<your separately provisioned MARK7_DIFY_API_TOKEN>`
+
+### Direct GitHub installation
+
+Dify supports publishing plugins from an individual public GitHub repository. This plugin currently resides inside a subdirectory of the ERIMAR monorepo, so do **not** assume the monorepo URL is directly installable as a plugin root. A standalone repository mirror with `manifest.yaml` at its root is the next required packaging step before advertising a one-click GitHub install. Until that mirror exists, use the `.difypkg` route above.
+
+## Enable the backend before testing
+
+The API operator must first:
+1. Enable the MARK 7 Dify endpoint with `MARK7_DIFY_ENABLED=true`.
+2. Provision a unique, high-entropy `MARK7_DIFY_API_TOKEN` for each installation/user.
+3. Configure shared Redis-backed tenant quotas.
+4. Deploy the backend update to production.
+5. Test an authenticated `POST /api/plan` and confirm `mode:"plan-only"` and `requires_human_approval:true`.
+
+Do not publish tokens in GitHub, chat, screenshots or browser code. Never reuse `ADMIN_SECRET_KEY`, `CLIENT_SECRET_KEY`, `JWT_SECRET`, `LINK_MESH_TOKEN` or an ERIMAR STYLE AI key.
+
+## Build locally
+
+From the repository root, use the official Dify Plugin CLI:
+
+```bash
+dify plugin package ./dify/erimar-mark7-connector \
+  -o ./erimar_mark7_connector-0.1.1.difypkg
+```
 
 ## Verification and release
 
-GitHub Actions runs connector checks and packages the official `.difypkg`. The standalone backend tests execute in the API's CI workflow. Full installation and authenticated end-to-end testing in a Dify workspace, provisioning of public users, and Marketplace submission remain to be completed. Creator Center or Dify Marketplace publication is **not automatic** when code is pushed to GitHub.
+The GitHub Actions workflow validates YAML/Python, runs the plugin unit tests, downloads the official Dify Plugin CLI, creates the actual `.difypkg` and uploads it as a 7-day artifact. Install and authenticated end-to-end testing in a real Dify workspace, per-user token provisioning, and Marketplace submission are separate release steps.
 
-## Security
+## Security and privacy
 
-The plugin validates HTTPS-only origins and disables HTTP redirects, but Dify must enforce DNS/private-network egress controls to protect against DNS rebinding. Credentials are stored as Dify secret inputs. The backend enforces per-installation bearer authentication and distributed quotas when enabled. Do not use real personal information or sensitive prompts for testing.
-
-## Policy
-
-See `PRIVACY.md` and the [Dify Marketplace submission requirements](https://github.com/langgenius/dify-plugins/blob/main/docs/plugin-submission-requirements.md).
+The plugin sends the user's `goal` and optional `kind` to the configured MARK 7 API using a Dify secret credential. It does not store user input itself or call private ERIMAR systems. Dify and the configured API operator may have their own logging and retention policies. Review [PRIVACY.md](PRIVACY.md) before use. Do not send sensitive personal data, credentials, health information or payment records.
