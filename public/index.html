@@ -1,1 +1,40 @@
-<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ERIMAR MARK 7 PUBLIC</title><style>body{margin:0;min-height:100vh;background:#0c0b0b;color:#f4e4bc;font:16px system-ui;display:grid;place-items:center}main{padding:36px;max-width:680px;border:1px solid #99752e;border-radius:20px}h1{color:#e6b95e}p{line-height:1.6}code{color:white}</style><main><h1>ERIMAR MARK 7 PUBLIC</h1><p>Diseño comercial Matrix Gold · planificación inteligente · telemetría SOMAX / AttentiCI.</p><p><code>POST /api/plan</code> · <code>GET /healthz</code></p><small>Edición pública independiente · sin pagos ni despliegues automáticos</small></main></html>
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#11100e"><title>ERIMAR MARK 7 · Controlador</title>
+<style>
+:root{color-scheme:dark;font-family:Inter,system-ui,Segoe UI,sans-serif;background:#11100e;color:#f5ead3}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 80% 0,#332713 0,transparent 36%),#11100e;min-height:100vh}
+header,main{width:min(1040px,92vw);margin:auto}header{padding:34px 0 18px;border-bottom:1px solid #594522}
+.eyebrow{color:#d7ae5b;letter-spacing:.12em;text-transform:uppercase;font-size:.75rem}h1{margin:.35rem 0;color:#e9c477;font-size:clamp(1.7rem,4vw,2.7rem)}p{line-height:1.55;color:#d4c8b3}
+main{padding:24px 0 56px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px}
+section,.panel{background:#1a1814;border:1px solid #544326;border-radius:16px;padding:18px;margin-bottom:16px}
+h2{font-size:1.05rem;color:#e9c477;margin:0 0 12px}.status{color:#a9d5a7;font-weight:650}
+.connector{padding:12px 0;border-top:1px solid #403827}.connector:first-child{border-top:0}.muted{color:#b9ad99;font-size:.9rem}
+label{display:block;font-size:.9rem;margin:10px 0 6px;color:#e5d7bf}input{width:100%;min-height:44px;border:1px solid #716044;border-radius:9px;background:#0f0e0c;color:#fff;padding:10px;font:inherit}
+button{min-height:44px;padding:10px 16px;border:1px solid #c59c4c;border-radius:9px;background:#b58b3d;color:#15110a;font-weight:700;cursor:pointer;margin-top:12px}button:focus-visible,input:focus-visible{outline:3px solid #f0ce83;outline-offset:2px}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#0c0b09;border:1px solid #3c3426;border-radius:10px;padding:14px;color:#d9e4cf;max-height:380px;overflow:auto}
+footer{color:#a99d89;font-size:.82rem;padding:16px 0}.pill{display:inline-block;border:1px solid #77613b;border-radius:99px;padding:3px 9px;font-size:.75rem;color:#e9c477}
+</style></head>
+<body>
+<header><div class="eyebrow">ERIMAR · APP 7</div><h1>MARK 7 — Controlador de software</h1><p>Catálogo de conectores, diagnóstico y acceso de solo lectura. Las operaciones de escritura y producción permanecen desactivadas.</p><span id="health" class="status">Comprobando servicio…</span></header>
+<main>
+<div class="grid">
+<section><h2>Política activa</h2><p><span class="pill">LECTURA PRIMERO</span></p><p class="muted">Sin escrituras, despliegues, cambios de permisos ni facturación. Los conectores privados requieren autorización individual.</p></section>
+<section><h2>Conectores disponibles</h2><div id="connectors" class="muted">Cargando catálogo…</div></section>
+</div>
+<section><h2>Explorar repositorio público de GitHub</h2><p class="muted">Consulta metadatos y archivos públicos. No se solicitan tokens y no se accede a repositorios privados.</p>
+<label for="owner">Propietario / organización</label><input id="owner" value="langgenius" autocomplete="off">
+<label for="repo">Repositorio</label><input id="repo" value="dify" autocomplete="off">
+<label for="path">Ruta del archivo (opcional; vacío = raíz)</label><input id="path" placeholder="README.md" autocomplete="off">
+<button id="lookup" type="button">Consultar GitHub público</button><pre id="result" aria-live="polite">Listo para consultar.</pre></section>
+<footer>Prototipo público ERIMAR MARK 7 · No introducir contraseñas, claves ni secretos aquí.</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+async function loadStatus(){try{const [h,c]=await Promise.all([fetch('/healthz'),fetch('/api/connectors')]);if(!h.ok||!c.ok)throw Error('Servicio no disponible');const health=await h.json(),data=await c.json();$('health').textContent='● Servicio activo · '+health.mode;$('connectors').innerHTML=data.connectors.map(x=>'<div class="connector"><strong>'+escapeHtml(x.name)+'</strong> <span class="pill">'+escapeHtml(x.status)+'</span><div class="muted">'+escapeHtml(x.description)+'</div><small>'+escapeHtml(x.protocol)+' · '+escapeHtml(x.access)+'</small></div>').join('');}catch{$('health').textContent='Servicio no disponible';$('connectors').textContent='No se pudo cargar el catálogo.';}}
+function escapeHtml(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+$('lookup').addEventListener('click',async()=>{const owner=$('owner').value.trim(),repo=$('repo').value.trim(),path=$('path').value.trim();$('result').textContent='Consultando…';try{const endpoint=path?'/api/connectors/github/contents':'/api/connectors/github/repository';const q=new URLSearchParams({owner,repo});if(path)q.set('path',path);const response=await fetch(endpoint+'?'+q);const data=await response.json();$('result').textContent=JSON.stringify(data,null,2);}catch{$('result').textContent='No se pudo completar la consulta.';}});
+loadStatus();
+</script></body></html>
