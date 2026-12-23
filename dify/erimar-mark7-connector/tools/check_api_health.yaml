@@ -1,0 +1,16 @@
+identity:
+  name: check_api_health
+  author: gaitanerika203-eng
+  label:
+    en_US: Check MARK 7 API health
+    es_ES: Comprobar estado de API MARK 7
+  icon: icon.svg
+description:
+  human:
+    en_US: Check whether the configured MARK 7 planning API responds over HTTPS.
+    es_ES: Comprueba si la API HTTPS de planificación MARK 7 responde.
+  llm: Read-only health probe. A healthy response does not prove that authenticated planning or Redis quotas are enabled.
+parameters: []
+extra:
+  python:
+    source: tools/check_api_health.py

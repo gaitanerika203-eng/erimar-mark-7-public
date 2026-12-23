@@ -1,0 +1,16 @@
+identity:
+  name: list_capabilities
+  author: gaitanerika203-eng
+  label:
+    en_US: List MARK 7 capabilities
+    es_ES: Consultar capacidades MARK 7
+  icon: icon.svg
+description:
+  human:
+    en_US: List the supported capabilities and safety boundaries of the MARK 7 connector.
+    es_ES: Consulta las capacidades y límites de seguridad del conector MARK 7.
+  llm: Read-only capability discovery. This reports bounded tool modes; it does not grant repository or execution permissions.
+parameters: []
+extra:
+  python:
+    source: tools/list_capabilities.py

@@ -5,8 +5,8 @@ identity:
     en_US: ERIMAR MARK 7
     es_ES: ERIMAR MARK 7
   description:
-    en_US: Connect your own authorized MARK 7 HTTPS API
-    es_ES: Conecta tu propia API HTTPS autorizada de MARK 7
+    en_US: Connect your own authorized MARK 7 planning and App 7 AI HTTPS APIs
+    es_ES: Conecta tus API HTTPS autorizadas de planificación y de IA de MARK 7
   icon: icon.svg
   tags:
     - productivity
@@ -15,28 +15,56 @@ credentials_for_provider:
     type: text-input
     required: true
     label:
-      en_US: HTTPS API base URL
-      es_ES: Dirección HTTPS de la API
+      en_US: MARK 7 planning API HTTPS base URL
+      es_ES: URL HTTPS base de la API de planificación MARK 7
     help:
-      en_US: Your authorized service URL, without /api/plan
-      es_ES: Dirección de tu servicio autorizado, sin /api/plan
+      en_US: Dedicated planning API origin, without /api/plan
+      es_ES: Origen de la API de planificación, sin /api/plan
     placeholder:
-      en_US: https://your-service.example
-      es_ES: https://tu-servidor.example
+      en_US: https://erimar-mark7-dify-api.vercel.app
+      es_ES: https://tu-api-mark7.example
   api_token:
     type: secret-input
     required: true
     label:
-      en_US: API bearer token
-      es_ES: Token de acceso a la API
+      en_US: Dify planning API bearer token
+      es_ES: Token Bearer de la API de planificación Dify
     help:
-      en_US: Per-tenant secret token, never commit it
-      es_ES: Token privado por usuario, nunca publicarlo
+      en_US: Per-installation token, at least 32 characters; never commit it
+      es_ES: Token único por instalación, mínimo 32 caracteres; nunca publicarlo
     placeholder:
       en_US: Enter secret token
       es_ES: Introduce tu token
+  ai_api_base_url:
+    type: text-input
+    required: false
+    label:
+      en_US: App 7 AI API HTTPS base URL (optional)
+      es_ES: URL HTTPS de API IA de App 7 (opcional)
+    help:
+      en_US: App 7 origin that serves /api/ai/status and /api/ai/code-assist
+      es_ES: Origen App 7 que publica /api/ai/status y /api/ai/code-assist
+    placeholder:
+      en_US: https://your-app7-domain.example
+      es_ES: https://tu-dominio-app7.example
+  ai_api_token:
+    type: secret-input
+    required: false
+    label:
+      en_US: App 7 AI bearer token (optional)
+      es_ES: Token Bearer IA de App 7 (opcional)
+    help:
+      en_US: Separate MARK7_AI_API_TOKEN, at least 32 characters; not the Groq API key
+      es_ES: MARK7_AI_API_TOKEN separado, mínimo 32 caracteres; no es la clave Groq
+    placeholder:
+      en_US: Enter App 7 AI token
+      es_ES: Introduce el token IA de App 7
 extra:
   python:
     source: provider/erimar_mark7.py
 tools:
+  - tools/check_api_health.yaml
+  - tools/list_capabilities.yaml
   - tools/plan_project.yaml
+  - tools/get_ai_status.yaml
+  - tools/generate_code_proposal.yaml
