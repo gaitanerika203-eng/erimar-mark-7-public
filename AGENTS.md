@@ -21,8 +21,8 @@ These files are the source of truth for product boundaries, safety, Dify behavio
 - Do not loosen Bearer authentication, tenant isolation, Redis-backed rate limiting, HTTPS checks, fail-closed behavior, no-store headers, payload limits or human approval requirements.
 - Do not add hidden quotas, payment dependencies, background workers, external MCP calls or provider/model spending without explicit authorization.
 - Preserve the plan-only default and the human-approval gate for deployment and external side effects.
-- For AI coding proposals, read docs/AI-CODING-MODELS.md. The `/api/ai/code-assist` endpoint is disabled by default, uses the Vercel AI SDK 7, keeps keys server-side and returns proposal-only output. It does not edit files or execute commands.
-- Keep OpenRouter pinned to `openrouter/free`; never add paid fallback models. Groq and Google require explicit free-tier confirmation flags for the user-owned provider project.
+- For AI coding proposals, read docs/AI-CODING-MODELS.md. App 7 uses Groq only (`openai/gpt-oss-120b`) through the Vercel AI SDK 7. The `/api/ai/code-assist` endpoint is disabled by default, keeps keys server-side and returns proposal-only output. It does not edit files or execute commands.
+- Do not add OpenRouter or Google providers or any model fallback. Keep Groq behind `GROQ_API_KEY` and the explicit free-tier operator confirmation flag. Codex CLI/SDK can use Groq through the documented custom Responses provider configuration; do not claim that App 7 already hosts a Codex worker.
 
 ## Runtime and validation
 - Target Node.js 22.x. The root application uses ESM; server/mark7-plan-api is a separate CommonJS Node 22 service.

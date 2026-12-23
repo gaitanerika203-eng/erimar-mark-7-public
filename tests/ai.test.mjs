@@ -1,95 +1,154 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { aiModelStatus, createCodeProposal, isAuthorizedAIRequest, isValidProvider } from '../src/ai/models.mjs';
+import { aiModelStatus, createCodeProposal, GROQ_MODEL_ID, isAuthorizedAIRequest } from '../src/ai/models.mjs';
 import { handleAIRequest } from '../src/ai/http.mjs';
 import vercelHandler from '../api/index.mjs';
 
 const API_TOKEN = 'test-mark7-ai-token-01234567890123456789';
+const GROQ_KEY = 'test-groq-key-01234567890123456789';
 
-test('AI model router is disabled and discloses no provider secrets by default', () => {
+const freeGroqEnv = {
+  MARK7_AI_ENABLED: 'true',
+  MARK7_AI_API_TOKEN: API_TOKEN,
+  GROQ_API_KEY: GROQ_KEY,
+  MARK7_AI_GROQ_FREE_TIER_CONFIRMED: 'true'
+};
+
+test('MARK 7 AI router is disabled and has no alternative providers by default', () => {
   const status = aiModelStatus({});
   assert.equal(status.enabled, false);
   assert.equal(status.authConfigured, false);
-  assert.equal(status.mode, 'code-proposal-only');
-  assert.equal(status.safety.paidModelFallback, false);
-  assert.ok(status.providers.every(provider => provider.available === false));
+  assert.equal(status.provider.id, 'groq');
+  assert.equal(status.provider.available, false);
+  assert.equal(status.safety.openRouterEnabled, false);
+  assert.equal(status.safety.googleProviderEnabled, false);
+  assert.equal(status.safety.paidProviderFallback, false);
   assert.equal(JSON.stringify(status).includes('API_KEY'), false);
 });
 
-test('OpenRouter status is only available through its free model router', () => {
-  const status = aiModelStatus({
-    MARK7_AI_ENABLED: 'true',
-    MARK7_AI_API_TOKEN: API_TOKEN,
-    OPENROUTER_API_KEY: 'or-test-key-012345678901'
+test('Groq is available only when App 7, auth, key and free-tier confirmation are all configured', () => {
+  const missingFlag = aiModelStatus({
+    MARK7_AI_ENABLED: 'true', MARK7_AI_API_TOKEN: API_TOKEN, GROQ_API_KEY: GROQ_KEY
   });
-  const provider = status.providers.find(item => item.id === 'openrouter');
-  assert.equal(provider.model, 'openrouter/free');
-  assert.equal(provider.available, true);
-  assert.equal(provider.pricing, 'free-model-router-only');
+  assert.equal(missingFlag.provider.available, false);
+  const missingKey = aiModelStatus({
+    MARK7_AI_ENABLED: 'true', MARK7_AI_API_TOKEN: API_TOKEN,
+    MARK7_AI_GROQ_FREE_TIER_CONFIRMED: 'true'
+  });
+  assert.equal(missingKey.provider.available, false);
+  const ready = aiModelStatus(freeGroqEnv);
+  assert.equal(ready.provider.available, true);
+  assert.equal(ready.provider.model, GROQ_MODEL_ID);
 });
 
-test('Groq and Google require explicit confirmation of free-tier eligibility', () => {
-  const base = {
-    MARK7_AI_ENABLED: 'true',
-    MARK7_AI_API_TOKEN: API_TOKEN,
-    GROQ_API_KEY: 'groq-test-key-012345678901',
-    GOOGLE_GENERATIVE_AI_API_KEY: 'google-test-key-012345678901'
-  };
-  const blocked = aiModelStatus(base);
-  assert.equal(blocked.providers.find(item => item.id === 'groq').available, false);
-  assert.equal(blocked.providers.find(item => item.id === 'google').available, false);
-  const enabled = aiModelStatus({
-    ...base,
-    MARK7_AI_GROQ_FREE_TIER_CONFIRMED: 'true',
-    MARK7_AI_GOOGLE_FREE_TIER_CONFIRMED: 'true'
-  });
-  assert.equal(enabled.providers.find(item => item.id === 'groq').available, true);
-  assert.equal(enabled.providers.find(item => item.id === 'google').available, true);
-});
-
-test('API token uses constant-time digest comparison and requires Bearer format', () => {
+test('API token uses constant-time digest comparison and requires a 32-character Bearer token', () => {
   const env = { MARK7_AI_API_TOKEN: API_TOKEN };
   assert.equal(isAuthorizedAIRequest(`Bearer ${API_TOKEN}`, env), true);
   assert.equal(isAuthorizedAIRequest(API_TOKEN, env), false);
+  assert.equal(isAuthorizedAIRequest('Bearer short', env), false);
   assert.equal(isAuthorizedAIRequest('Bearer wrong-token-01234567890123456789', env), false);
   assert.equal(isAuthorizedAIRequest(`Bearer ${API_TOKEN}`, {}), false);
 });
 
-test('model allowlist excludes arbitrary providers and paid model identifiers', () => {
-  assert.equal(isValidProvider('openrouter'), true);
-  assert.equal(isValidProvider('groq'), true);
-  assert.equal(isValidProvider('google'), true);
-  assert.equal(isValidProvider('anthropic'), false);
-  assert.equal(isValidProvider('openrouter/paid-model'), false);
+test('Groq code proposal uses the fixed GPT-OSS model and asynchronous Groq endpoint', async () => {
+  const originalFetch = globalThis.fetch;
+  const calls = [];
+  globalThis.fetch = async (input, init = {}) => {
+    calls.push({ url: String(input), body: JSON.parse(init.body || '{}') });
+    const payload = {
+      id: 'chatcmpl-test', object: 'chat.completion', created: 1,
+      model: GROQ_MODEL_ID,
+      choices: [{ index: 0, message: { role: 'assistant', content: 'Mock ERIMAR code proposal' }, finish_reason: 'stop' }],
+      usage: { prompt_tokens: 10, completion_tokens: 5, total_tokens: 15 }
+    };
+    return new Response(JSON.stringify(payload), { status: 200, headers: { 'content-type': 'application/json' } });
+  };
+  try {
+    const result = await createCodeProposal({
+      prompt: 'Write a small JavaScript helper', language: 'javascript'
+    }, freeGroqEnv);
+    assert.equal(result.provider, 'groq');
+    assert.equal(result.model, GROQ_MODEL_ID);
+    assert.equal(result.proposal, 'Mock ERIMAR code proposal');
+    assert.equal(result.requires_human_approval, true);
+    assert.equal(result.repository_writes, false);
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].url, 'https://api.groq.com/openai/v1/chat/completions');
+    assert.equal(calls[0].body.model, GROQ_MODEL_ID);
+    assert.equal(calls[0].body.provider, undefined);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });
 
-test('code-assist endpoint rejects unauthenticated requests before model invocation', async () => {
-  const req = { method: 'POST', headers: { authorization: 'Bearer invalid-token-00000000000000000000' }, body: { prompt: 'Improve this code' } };
+test('Code assist is unavailable until Groq free-tier confirmation is explicit', async () => {
+  const env = { MARK7_AI_ENABLED: 'true', MARK7_AI_API_TOKEN: API_TOKEN, GROQ_API_KEY: GROQ_KEY };
+  await assert.rejects(
+    createCodeProposal({ prompt: 'Write a helper' }, env),
+    error => error.code === 'provider_not_available'
+  );
+});
+
+test('Code-assist endpoint rejects unauthenticated requests before model invocation', async () => {
+  const req = {
+    method: 'POST',
+    headers: { authorization: 'Bearer invalid-token-00000000000000000000000000000000', 'content-type': 'application/json' },
+    body: { prompt: 'Improve this code' }
+  };
   let response;
+  let statusCode;
   const res = {
     setHeader() {},
+    status(code) { statusCode = code; return this; },
+    json(value) { response = value; return value; },
     end(value) { response = JSON.parse(value); }
   };
   await handleAIRequest(req, res, '/api/ai/code-assist');
+  assert.equal(statusCode, 401);
   assert.deepEqual(response, { error: 'unauthorized' });
 });
 
-test('code-assist endpoint enforces method-correct POST', async () => {
-  const req = { method: 'GET', headers: {} };
-  let statusCode;
+test('Code-assist endpoint rejects attempts to select another provider', async () => {
+  const req = {
+    method: 'POST',
+    headers: { authorization: `Bearer ${API_TOKEN}`, 'content-type': 'application/json' },
+    body: { prompt: 'Improve this code', provider: 'openrouter' }
+  };
   let response;
+  let statusCode;
   const res = {
     setHeader() {},
+    status(code) { statusCode = code; return this; },
+    json(value) { response = value; return value; },
+    end(value) { response = JSON.parse(value); }
+  };
+  const previousToken = process.env.MARK7_AI_API_TOKEN;
+  process.env.MARK7_AI_API_TOKEN = API_TOKEN;
+  try {
+    await handleAIRequest(req, res, '/api/ai/code-assist');
+  } finally {
+    if (previousToken === undefined) delete process.env.MARK7_AI_API_TOKEN;
+    else process.env.MARK7_AI_API_TOKEN = previousToken;
+  }
+  assert.equal(statusCode, 400);
+  assert.deepEqual(response, { error: 'invalid_input' });
+});
+
+test('Code-assist endpoint enforces POST', async () => {
+  const req = { method: 'GET', headers: {} };
+  let response;
+  const headers = {};
+  const res = {
+    setHeader(name, value) { headers[name] = value; },
     end(value) { response = JSON.parse(value); }
   };
   await handleAIRequest(req, res, '/api/ai/code-assist');
-  statusCode = res.statusCode;
-  assert.equal(statusCode, 405);
+  assert.equal(res.statusCode, 405);
+  assert.equal(headers.Allow, 'POST');
   assert.deepEqual(response, { error: 'method_not_allowed' });
 });
 
-
-test('Vercel serverless route exposes the AI status adapter without exposing secrets', async () => {
+test('Vercel serverless route exposes Groq status without exposing secrets', async () => {
   let statusCode;
   let body;
   const headers = {};
@@ -102,11 +161,12 @@ test('Vercel serverless route exposes the AI status adapter without exposing sec
   await vercelHandler(req, res);
   assert.equal(statusCode, 200);
   assert.equal(body.mode, 'code-proposal-only');
+  assert.equal(body.provider.id, 'groq');
   assert.equal(body.enabled, false);
   assert.equal(headers['cache-control'], 'no-store');
 });
 
-test('Vercel serverless route keeps the code-assist endpoint protected', async () => {
+test('Vercel serverless route keeps code assist protected', async () => {
   let statusCode;
   let body;
   const req = {
@@ -123,42 +183,4 @@ test('Vercel serverless route keeps the code-assist endpoint protected', async (
   await vercelHandler(req, res);
   assert.equal(statusCode, 401);
   assert.deepEqual(body, { error: 'unauthorized' });
-});
-
-
-test('all three model adapters call their expected async provider endpoints with mocked responses', async () => {
-  const originalFetch = globalThis.fetch;
-  const calls = [];
-  globalThis.fetch = async (input) => {
-    const url = String(input);
-    calls.push(url);
-    const payload = url.includes('generativelanguage.googleapis.com')
-      ? { candidates: [{ content: { parts: [{ text: 'Mock code proposal' }], role: 'model' }, finishReason: 'STOP', index: 0 }], usageMetadata: { promptTokenCount: 10, candidatesTokenCount: 5, totalTokenCount: 15 } }
-      : { id: 'chatcmpl-test', object: 'chat.completion', created: 1, model: 'mock-model', choices: [{ index: 0, message: { role: 'assistant', content: 'Mock code proposal' }, finish_reason: 'stop' }], usage: { prompt_tokens: 10, completion_tokens: 5, total_tokens: 15 } };
-    return new Response(JSON.stringify(payload), { status: 200, headers: { 'content-type': 'application/json' } });
-  };
-  const env = {
-    MARK7_AI_ENABLED: 'true',
-    MARK7_AI_API_TOKEN: API_TOKEN,
-    OPENROUTER_API_KEY: 'fake-openrouter-key-for-unit-tests',
-    GROQ_API_KEY: 'fake-groq-key-for-unit-tests',
-    GOOGLE_GENERATIVE_AI_API_KEY: 'fake-google-key-for-unit-tests',
-    MARK7_AI_GROQ_FREE_TIER_CONFIRMED: 'true',
-    MARK7_AI_GOOGLE_FREE_TIER_CONFIRMED: 'true'
-  };
-  try {
-    for (const [provider, expectedModel, expectedUrl] of [
-      ['openrouter', 'openrouter/free', 'https://openrouter.ai/api/v1/chat/completions'],
-      ['groq', 'openai/gpt-oss-120b', 'https://api.groq.com/openai/v1/chat/completions'],
-      ['google', 'gemini-3.8-flash', 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent']
-    ]) {
-      const result = await createCodeProposal({ provider, prompt: 'Write a small JavaScript helper', language: 'javascript' }, env);
-      assert.equal(result.model, expectedModel);
-      assert.equal(result.proposal, 'Mock code proposal');
-      assert.equal(result.requires_human_approval, true);
-      assert.equal(calls.at(-1), expectedUrl);
-    }
-  } finally {
-    globalThis.fetch = originalFetch;
-  }
 });

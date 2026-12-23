@@ -10,7 +10,7 @@
 - SOMAS → SOMAX → TROPIC → MCI → MCSIPIM → AttentiCI route representation, with **plan-only** semantics.
 - SOMAX capability normalization/deduplication and allowlisted privacy-safe AttentiCI metrics.
 - Ubuntu, Docker Compose, Vercel, Netlify, Render deployment adapters.
-- Async coding-assistant adapter through Vercel AI SDK 7 with OpenRouter free router, Groq and Google provider options (disabled by default; server-side keys only).
+- Async coding-assistant adapter through Vercel AI SDK 7 using Groq only (`openai/gpt-oss-120b`); Codex CLI/SDK can be configured to use the same Groq model. Disabled by default; server-side keys only.
 - Node built-in tests and `.env.example`; no provider keys or paid services are committed.
 
 ## Test locally

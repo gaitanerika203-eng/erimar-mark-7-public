@@ -59,7 +59,7 @@ export async function handleAIRequest(req, res, path) {
   if (parsed.error) return send(res, 400, { error: parsed.error });
   const body = parsed.value;
   if (!body || typeof body !== 'object' || Array.isArray(body) ||
-      Object.keys(body).some(key => !['prompt', 'context', 'language', 'provider'].includes(key))) {
+      Object.keys(body).some(key => !['prompt', 'context', 'language'].includes(key))) {
     return send(res, 400, { error: 'invalid_input' });
   }
 
@@ -67,7 +67,7 @@ export async function handleAIRequest(req, res, path) {
     const result = await createCodeProposal(body);
     return send(res, 200, result);
   } catch (error) {
-    if (error?.code === 'invalid_input' || error?.code === 'invalid_provider') {
+    if (error?.code === 'invalid_input') {
       return send(res, 400, { error: error.code });
     }
     if (error?.code === 'provider_not_available') {

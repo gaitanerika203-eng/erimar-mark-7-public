@@ -79,8 +79,8 @@ Use these labels:
 Never say Codex is called by Dify unless a real authorized request/response trace proves that integration.
 
 
-## 6. Optional asynchronous coding model assistant
+## 6. Groq + Codex coding workflow
 
-App 7 also includes a separate code-proposal API documented in `docs/AI-CODING-MODELS.md`. It uses Vercel AI SDK 7 with OpenRouter, Groq and Google providers. The OpenRouter model is pinned to `openrouter/free`; Groq and Google remain unavailable until the operator confirms the exact provider account is entitled to free-tier use. The feature is disabled by default and protected by a dedicated server-side Bearer token.
+App 7 uses Groq only for asynchronous code proposals. See `docs/AI-CODING-MODELS.md` for the single-model setup and the Codex CLI/SDK custom-provider configuration. OpenRouter and Google are intentionally excluded.
 
-`POST /api/ai/code-assist` returns code proposals only. It does not write repository files, run shell commands, create commits or publish. To apply a proposal, pass the non-sensitive result to Codex in its authenticated repository workspace, review the changes on a feature branch and run the tests.
+`POST /api/ai/code-assist` returns code proposals only. It does not write repository files, run shell commands, create commits or publish. Codex CLI/SDK can use the same Groq GPT-OSS model for its agent loop when configured in the user's local `~/.codex/config.toml` and supplied with `GROQ_API_KEY`. This does not mean a persistent Codex worker is hosted inside Vercel; that would require a separate authenticated worker and isolated execution environment.
