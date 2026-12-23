@@ -1,26 +1,4 @@
 <!doctype html>
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>NEXUS CELL · ERIMAR APP 7</title>
-<style>
-*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#101b28;color:#e9f2fa;font:15px system-ui;display:grid;place-items:center;padding:24px}
-main{max-width:760px;width:100%;padding:32px;border:1px solid #426174;border-radius:20px;background:#172838;box-shadow:0 24px 80px #0006}
-h1{margin:8px 0;font-size:clamp(34px,7vw,56px);line-height:1;color:#6ce2c2}p{line-height:1.6;color:#b7c8d6}
-button{border:0;border-radius:12px;padding:15px 24px;background:#6ce2c2;color:#102a25;font-weight:900;font-size:16px;cursor:pointer}
-small{display:block;color:#91a8ba;margin-top:16px}.status{padding:12px;border:1px solid #38566a;border-radius:10px;margin:18px 0}
-</style></head><body><main><small>ERIMAR · APP 7 · NEXUS CELL ENGINE</small><h1>NEXUS CELL</h1>
-<p>Juego de arena celular con física y bots locales. App 7 funciona como capa de integración: cuando el controlador IA esté habilitado, podrá aportar decisiones tácticas a los bots sin sustituir la simulación local.</p>
-<div class="status" id="status">Comprobando el paquete del juego…</div>
-<button id="play" disabled>Preparando juego…</button>
-<small>La partida local no depende de Dify. La inteligencia remota queda desactivada hasta validar el gateway Driver/API y su autorización.</small>
-</main><script>
-const status=document.getElementById('status'),button=document.getElementById('play');
-fetch('./NEXUS-CELL-85.html',{method:'HEAD',cache:'no-store'}).then(r=>{
- if(!r.ok)throw new Error('missing');
- status.textContent='Paquete detectado. El juego se abrirá en esta misma ruta.';
- button.disabled=false;button.textContent='Jugar NEXUS CELL';
- button.onclick=()=>location.href='./NEXUS-CELL-85.html';
-}).catch(()=>{
- status.textContent='El lanzador ya está preparado. Falta añadir NEXUS-CELL-85.html en esta carpeta del repositorio desde el paquete de instalación.';
- button.textContent='Paquete del juego pendiente';button.disabled=true;
-});
-</script></body></html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#071426"><title>NEXUS CELL · ERIMAR APP 7</title><style>
+*{box-sizing:border-box}:root{color-scheme:dark}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -10%,#123d66,#08182d 52%,#050b17);color:#eef7ff;font:16px/1.5 Inter,system-ui,sans-serif;display:grid;place-items:center;padding:clamp(12px,3vw,30px)}main{width:min(1120px,100%);overflow:hidden;border:1px solid #2c6790;border-radius:24px;background:#07182ce8;box-shadow:0 28px 90px #0009}.top{padding:18px 24px;color:#7eeaff;font-size:12px;font-weight:900;letter-spacing:.18em}.hero{position:relative;aspect-ratio:16/9;min-height:260px;background:#06162a}.hero img{width:100%;height:100%;display:block;object-fit:cover}.shade{position:absolute;inset:0;background:linear-gradient(90deg,#061326e8,#06132677 55%,transparent),linear-gradient(0deg,#061326d9,transparent 60%)}.copy{position:absolute;left:clamp(18px,5vw,58px);bottom:clamp(18px,4vw,48px);max-width:570px}.eyebrow{color:#65e5ff;font-size:12px;font-weight:900;letter-spacing:.2em}.copy h1{font-size:clamp(40px,7vw,78px);line-height:.92;margin:10px 0;text-shadow:0 4px 22px #0009}.copy p{color:#d2e6f7;max-width:480px}.play{display:inline-flex;align-items:center;gap:12px;margin-top:12px;padding:14px 24px;border:1px solid #8bf3ff;border-radius:999px;background:linear-gradient(135deg,#a5f8ff,#16a9e7 55%,#2464d9);color:#031426;font-weight:900;text-decoration:none;box-shadow:0 8px 30px #0cbcff66}.meta{display:flex;flex-wrap:wrap;gap:10px;padding:18px 24px;color:#a8c2d8;font-size:13px}.pill{border:1px solid #285477;border-radius:999px;padding:6px 11px;background:#0a2036}.note{padding:0 24px 20px;color:#7898b4;font-size:12px}@media(max-width:600px){.shade{background:linear-gradient(0deg,#061326ef,transparent 100%)}.copy{right:18px}}
+</style></head><body><main><div class="top">ERIMAR · APP 7 · NEXUS CELL ENGINE</div><section class="hero"><img src="./cover.webp" alt="NEXUS CELL: arena de células luminosas en varios colores"><div class="shade"></div><div class="copy"><div class="eyebrow">85 · CERCO TÁCTICO</div><h1>NEXUS CELL</h1><p>Crece, esquiva, divide tu estrategia y domina la arena. Entra a una partida completa con bots rivales.</p><a class="play" href="./play.html">▶ JUGAR AHORA</a></div></section><div class="meta"><span class="pill">Motor local</span><span class="pill">Bots integrados</span><span class="pill">Teclado y táctil</span></div><div class="note">La partida local no depende de Dify. La IA remota se habilitará tras validar el Driver privado y sus permisos.</div></main></body></html>
