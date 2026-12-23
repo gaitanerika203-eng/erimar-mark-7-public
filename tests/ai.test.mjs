@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { aiModelStatus, isAuthorizedAIRequest, isValidProvider } from '../src/ai/models.mjs';
+import { aiModelStatus, createCodeProposal, isAuthorizedAIRequest, isValidProvider } from '../src/ai/models.mjs';
 import { handleAIRequest } from '../src/ai/http.mjs';
 import vercelHandler from '../api/index.mjs';
 
@@ -123,4 +123,42 @@ test('Vercel serverless route keeps the code-assist endpoint protected', async (
   await vercelHandler(req, res);
   assert.equal(statusCode, 401);
   assert.deepEqual(body, { error: 'unauthorized' });
+});
+
+
+test('all three model adapters call their expected async provider endpoints with mocked responses', async () => {
+  const originalFetch = globalThis.fetch;
+  const calls = [];
+  globalThis.fetch = async (input) => {
+    const url = String(input);
+    calls.push(url);
+    const payload = url.includes('generativelanguage.googleapis.com')
+      ? { candidates: [{ content: { parts: [{ text: 'Mock code proposal' }], role: 'model' }, finishReason: 'STOP', index: 0 }], usageMetadata: { promptTokenCount: 10, candidatesTokenCount: 5, totalTokenCount: 15 } }
+      : { id: 'chatcmpl-test', object: 'chat.completion', created: 1, model: 'mock-model', choices: [{ index: 0, message: { role: 'assistant', content: 'Mock code proposal' }, finish_reason: 'stop' }], usage: { prompt_tokens: 10, completion_tokens: 5, total_tokens: 15 } };
+    return new Response(JSON.stringify(payload), { status: 200, headers: { 'content-type': 'application/json' } });
+  };
+  const env = {
+    MARK7_AI_ENABLED: 'true',
+    MARK7_AI_API_TOKEN: API_TOKEN,
+    OPENROUTER_API_KEY: 'fake-openrouter-key-for-unit-tests',
+    GROQ_API_KEY: 'fake-groq-key-for-unit-tests',
+    GOOGLE_GENERATIVE_AI_API_KEY: 'fake-google-key-for-unit-tests',
+    MARK7_AI_GROQ_FREE_TIER_CONFIRMED: 'true',
+    MARK7_AI_GOOGLE_FREE_TIER_CONFIRMED: 'true'
+  };
+  try {
+    for (const [provider, expectedModel, expectedUrl] of [
+      ['openrouter', 'openrouter/free', 'https://openrouter.ai/api/v1/chat/completions'],
+      ['groq', 'openai/gpt-oss-120b', 'https://api.groq.com/openai/v1/chat/completions'],
+      ['google', 'gemini-3.8-flash', 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent']
+    ]) {
+      const result = await createCodeProposal({ provider, prompt: 'Write a small JavaScript helper', language: 'javascript' }, env);
+      assert.equal(result.model, expectedModel);
+      assert.equal(result.proposal, 'Mock code proposal');
+      assert.equal(result.requires_human_approval, true);
+      assert.equal(calls.at(-1), expectedUrl);
+    }
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });
