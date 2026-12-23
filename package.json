@@ -10,5 +10,10 @@
     "start": "node src/server.mjs",
     "test": "node --test tests/*.test.mjs"
   },
-  "dependencies": {}
+  "dependencies": {
+    "@ai-sdk/google": "4.0.148",
+    "@ai-sdk/groq": "4.0.101",
+    "@openrouter/ai-sdk-provider": "3.1.0",
+    "ai": "7.1.18"
+  }
 }
