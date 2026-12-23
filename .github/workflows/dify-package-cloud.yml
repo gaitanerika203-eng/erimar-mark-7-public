@@ -13,7 +13,7 @@ on:
       - "dify/erimar-mark7-connector/**"
       - ".github/workflows/dify-package-cloud.yml"
 permissions:
-  contents: read
+  contents: write
 jobs:
   package:
     runs-on: ubuntu-latest
@@ -54,3 +54,16 @@ jobs:
           path: ${{ runner.temp }}/dify-packages/*.difypkg
           if-no-files-found: error
           retention-days: 7
+      - name: Publish permanent App 7 download in GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v0.2.0
+          target_commitish: main
+          name: ERIMAR MARK 7 Dify Connector v0.2.0
+          body: |
+            Paquete instalable del conector Dify de ERIMAR MARK 7.
+            Incluye cinco herramientas. El uso de Groq permanece desactivado hasta configurar credenciales y confirmar elegibilidad del nivel gratuito.
+          files: ${{ runner.temp }}/dify-packages/*.difypkg
+          overwrite_files: true
+          fail_on_unmatched_files: true
+          make_latest: true
