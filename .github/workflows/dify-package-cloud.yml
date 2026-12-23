@@ -1,10 +1,9 @@
-name: Build Dify Plugin Package in Cloud
+name: Publish ERIMAR MARK 7 Dify Package
 on:
   workflow_dispatch:
   push:
     branches:
       - main
-      - feat/cloud-difypkg-build
     paths:
       - "dify/erimar-mark7-connector/**"
       - ".github/workflows/dify-package-cloud.yml"
@@ -13,6 +12,7 @@ on:
       - "dify/erimar-mark7-connector/**"
       - ".github/workflows/dify-package-cloud.yml"
 permissions:
+  actions: read
   contents: write
 jobs:
   package:
@@ -20,7 +20,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - name: Validate structure, Python and YAML
+      - name: Validate Dify connector source
         run: |
           python -m pip install --disable-pip-version-check pyyaml
           python - <<'PY'
@@ -33,36 +33,40 @@ jobs:
           cd dify/erimar-mark7-connector
           python -m compileall -q .
           python -m unittest discover -p "test_*.py" -v
-      - name: Install official Dify Plugin CLI on Ubuntu runner
+      - name: Download the exact package from the requested Actions run
+        uses: actions/download-artifact@v4
+        with:
+          name: erimar-mark7-dify-v0.2.0
+          path: ${{ runner.temp }}/original-dify-package
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
+          run-id: 51351181912
+      - name: Verify package identity and prepare permanent asset
         run: |
-          curl --fail --location --retry 3 \
-            https://github.com/langgenius/dify-plugin-daemon/releases/latest/download/dify-plugin-linux-amd64 \
-            -o "$RUNNER_TEMP/dify"
-          chmod +x "$RUNNER_TEMP/dify"
-          "$RUNNER_TEMP/dify" version
-      - name: Generate real .difypkg
-        run: |
+          set -euo pipefail
+          source_package="$(find "$RUNNER_TEMP/original-dify-package" -type f -name '*.difypkg' -print -quit)"
+          test -n "$source_package"
+          printf '%s  %s\n' "4eac12770f7ca909aeabe1975b43dea6188efb848fdcd48458e04b3c0164e46d" "$source_package" | sha256sum --check
           mkdir -p "$RUNNER_TEMP/dify-packages"
-          "$RUNNER_TEMP/dify" plugin package ./dify/erimar-mark7-connector \
-            -o "$RUNNER_TEMP/dify-packages/erimar_mark7_connector-0.2.0.difypkg"
-          test -s "$RUNNER_TEMP/dify-packages/erimar_mark7_connector-0.2.0.difypkg"
-          file "$RUNNER_TEMP/dify-packages/erimar_mark7_connector-0.2.0.difypkg"
-      - name: Upload installable package for manual download
+          cp "$source_package" "$RUNNER_TEMP/dify-packages/erimar_mark7_connector-0.2.0.difypkg"
+          test "$(stat -c '%s' "$RUNNER_TEMP/dify-packages/erimar_mark7_connector-0.2.0.difypkg")" = "35028"
+      - name: Keep a short-lived CI copy
         uses: actions/upload-artifact@v4
         with:
           name: erimar-mark7-dify-v0.2.0
           path: ${{ runner.temp }}/dify-packages/*.difypkg
           if-no-files-found: error
           retention-days: 7
-      - name: Publish permanent App 7 download in GitHub Release
+      - name: Publish exact requested package as permanent App 7 download
+        if: github.event_name != 'pull_request'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v0.2.0
           target_commitish: main
           name: ERIMAR MARK 7 Dify Connector v0.2.0
           body: |
-            Paquete instalable del conector Dify de ERIMAR MARK 7.
-            Incluye cinco herramientas. El uso de Groq permanece desactivado hasta configurar credenciales y confirmar elegibilidad del nivel gratuito.
+            Paquete exacto generado en el workflow run 51351181912.
+            Incluye cinco herramientas. Groq permanece desactivado hasta configurar credenciales y confirmar elegibilidad del nivel gratuito.
           files: ${{ runner.temp }}/dify-packages/*.difypkg
           overwrite_files: true
           fail_on_unmatched_files: true
