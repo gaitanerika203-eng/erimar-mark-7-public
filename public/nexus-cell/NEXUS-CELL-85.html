@@ -226,8 +226,8 @@ function nexGelPath(c,x,y,r){
  const dt=Math.min(2,Math.max(0,(now-g.last)/16.667));g.last=now;
  let near=null,best=Infinity;const cr=gelRadius(c);for(const q of s.cells){if(q===c||q.owner===c.owner||Arena.allied?.(c,q)||c.mass<q.mass*1.25)continue;const dx=q.x-c.x,dy=q.y-c.y,qr=gelRadius(q),reach=cr+qr+Math.min(best,r*.8);erimarVisual.checks++;if(reach<=0||Math.abs(dx)>=reach||Math.abs(dy)>=reach||dx*dx+dy*dy>=reach*reach){erimarVisual.rejected++;continue;}const gap=Math.hypot(dx,dy)-cr-qr;if(gap<best&&gap<r*.8){best=gap;near=q}}
  if(near)g.angle=Math.atan2(near.y-c.y,near.x-c.x);
- if(c.mass-g.mass>3)g.pulse=Math.min(.065,.025+(c.mass-g.mass)/Math.max(1,c.mass)*.12);g.mass=c.mass;
- if(running&&!paused){g.pulse*=Math.pow(.92,dt);const prior=g.prior;prior.set(g.p);const damping=Math.pow(.83,dt),contact=near?Math.max(0,Math.min(1,1-best/Math.max(1,r*.8))):0,amplitude=.045*contact+g.pulse;for(let i=0;i<n;i++){const a=gelAngles[i],front=Math.pow(Math.max(0,Math.cos(a-g.angle)),5),goal=.008*Math.sin(now*.004+a*5+c.id)+front*amplitude;g.v[i]=(g.v[i]+((goal-prior[i])*.16+(prior[(i+n-1)%n]+prior[(i+1)%n]-2*prior[i])*.22)*dt)*damping;g.p[i]=Math.max(-.08,Math.min(.12,prior[i]+g.v[i]*dt));}}
+ if(c.mass-g.mass>3)g.pulse=Math.min(.022,.007+(c.mass-g.mass)/Math.max(1,c.mass)*.032);g.mass=c.mass;
+ if(running&&!paused){g.pulse*=Math.pow(.92,dt);const prior=g.prior;prior.set(g.p);const damping=Math.pow(.83,dt),contact=near?Math.max(0,Math.min(1,1-best/Math.max(1,r*.8))):0,amplitude=.012*contact+g.pulse;for(let i=0;i<n;i++){const a=gelAngles[i],front=Math.pow(Math.max(0,Math.cos(a-g.angle)),5),goal=.008*Math.sin(now*.004+a*5+c.id)+front*amplitude;g.v[i]=(g.v[i]+((goal-prior[i])*.16+(prior[(i+n-1)%n]+prior[(i+1)%n]-2*prior[i])*.22)*dt)*damping;g.p[i]=Math.max(-.08,Math.min(.12,prior[i]+g.v[i]*dt));}}
  ctx.beginPath();for(let i=0;i<n;i++){const rr=r*(1+g.p[i]);const xx=x+gelCos[i]*rr,yy=y+gelSin[i]*rr;i?ctx.lineTo(xx,yy):ctx.moveTo(xx,yy)}ctx.closePath();
 }
 function nexPaintCell(c,x,y,r){
@@ -236,7 +236,7 @@ function nexPaintCell(c,x,y,r){
  try{
   ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
   if(s.pulse&&r*scale<24){ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2)}else nexGelPath(c,x,y,r);ctx.fillStyle=c.color||'#4fd9b5';ctx.fill();
-  try{const i=nexSkinId(c),im=nexSkinImages[i];if(im&&im.complete&&im.naturalWidth>0){ctx.save();try{ctx.clip();ctx.globalAlpha=.82;ctx.drawImage(im,x-r*1.13,y-r*1.13,2.26*r,2.26*r)}finally{ctx.restore()}}}catch(e){/* solid base remains visible */}
+  try{const i=nexSkinId(c),im=nexSkinImages[i];if(im&&im.complete&&im.naturalWidth>0){ctx.save();try{ctx.clip();ctx.globalAlpha=.94;ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(im,x-r*1.13,y-r*1.13,2.26*r,2.26*r)}finally{ctx.restore()}}}catch(e){/* solid base remains visible */}
   ctx.lineWidth=Math.max(.65/scale,r*.009);ctx.strokeStyle=c.owner===0?'rgba(255,255,255,.42)':'rgba(255,255,255,.22)';ctx.stroke();
  }finally{ctx.restore()}
 }
@@ -245,19 +245,19 @@ function skin(color,player){
  const cv=document.createElement('canvas');cv.width=cv.height=192;
  const g=cv.getContext('2d'),r=74,x=96,y=90;
  // Preserve the cell's image texture; remove the heavy gel-like halo and glossy bands.
- g.shadowColor='rgba(12,20,32,.18)';g.shadowBlur=4;g.shadowOffsetY=2;
+ g.shadowColor='rgba(12,20,32,.08)';g.shadowBlur=1;g.shadowOffsetY=0;
  g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fillStyle=color;g.fill();
  g.shadowBlur=0;g.shadowOffsetY=0;
  const gr=g.createRadialGradient(x-24,y-30,4,x,y,r);
  gr.addColorStop(0,color);gr.addColorStop(.84,color);gr.addColorStop(1,color+'e8');
  g.fillStyle=gr;g.fill();
- g.strokeStyle=player?'rgba(255,255,255,.42)':'rgba(255,255,255,.24)';g.lineWidth=1.25;g.stroke();
+ g.strokeStyle=player?'rgba(255,255,255,.24)':'rgba(255,255,255,.12)';g.lineWidth=1;g.stroke();
  g.save();g.clip();g.strokeStyle='rgba(255,255,255,.05)';g.lineWidth=1;
  for(let i=-3;i<4;i++){g.beginPath();g.moveTo(x+i*24-40,y-80);g.lineTo(x+i*24+40,y+80);g.stroke()}
  g.restore();
  for(let i=0;i<3;i++){
   g.beginPath();g.arc(x,y,r-7,i*2.094+.15,i*2.094+1.1);
-  g.strokeStyle=i===0?'rgba(255,255,255,.18)':'rgba(255,255,255,.08)';
+  g.strokeStyle=i===0?'rgba(255,255,255,.08)':'rgba(255,255,255,.035)';
   g.lineWidth=2;g.lineCap='round';g.stroke();
  }
  if(sprites.size>=32)sprites.clear();sprites.set(key,cv);return cv;
