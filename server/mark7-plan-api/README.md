@@ -5,10 +5,9 @@ This directory contains the **public planning gateway**, not the private SOMAX e
 ## Endpoints
 
 - `GET /api/health`: public health metadata only.
-- `GET /api/capabilities`: public, read-only description of bounded planning capabilities and safety limits.
 - `POST /api/plan`: requires `Authorization: Bearer <tenant-api-token>` and `Content-Type: application/json`. Example body: `{"goal":"Create a retail store","kind":"ecommerce"}`. Returns a `plan-only` plan with `requires_human_approval:true`.
 
-The Dify connector's `list_capabilities` tool currently reports its tool manifest locally; it is not an API endpoint. The `generate_code_proposal` tool calls the separate App 7 AI endpoint. This planning service does not proxy Groq and does not receive the Groq provider key.
+The Dify connector's `list_capabilities` tool reports its bounded tool manifest locally; it is not a backend API endpoint. The `generate_code_proposal` tool calls the separate App 7 AI endpoint. This planning service does not proxy Groq and does not receive the Groq provider key.
 
 ## Security / deployment
 
