@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NEXUS CELL · ERIMAR APP 7</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#101b28;color:#e9f2fa;font:15px system-ui;display:grid;place-items:center;padding:24px}
+main{max-width:760px;width:100%;padding:32px;border:1px solid #426174;border-radius:20px;background:#172838;box-shadow:0 24px 80px #0006}
+h1{margin:8px 0;font-size:clamp(34px,7vw,56px);line-height:1;color:#6ce2c2}p{line-height:1.6;color:#b7c8d6}
+button{border:0;border-radius:12px;padding:15px 24px;background:#6ce2c2;color:#102a25;font-weight:900;font-size:16px;cursor:pointer}
+small{display:block;color:#91a8ba;margin-top:16px}.status{padding:12px;border:1px solid #38566a;border-radius:10px;margin:18px 0}
+</style></head><body><main><small>ERIMAR · APP 7 · NEXUS CELL ENGINE</small><h1>NEXUS CELL</h1>
+<p>Juego de arena celular con física y bots locales. App 7 funciona como capa de integración: cuando el controlador IA esté habilitado, podrá aportar decisiones tácticas a los bots sin sustituir la simulación local.</p>
+<div class="status" id="status">Comprobando el paquete del juego…</div>
+<button id="play" disabled>Preparando juego…</button>
+<small>La partida local no depende de Dify. La inteligencia remota queda desactivada hasta validar el gateway Driver/API y su autorización.</small>
+</main><script>
+const status=document.getElementById('status'),button=document.getElementById('play');
+fetch('./NEXUS-CELL-85.html',{method:'HEAD',cache:'no-store'}).then(r=>{
+ if(!r.ok)throw new Error('missing');
+ status.textContent='Paquete detectado. El juego se abrirá en esta misma ruta.';
+ button.disabled=false;button.textContent='Jugar NEXUS CELL';
+ button.onclick=()=>location.href='./NEXUS-CELL-85.html';
+}).catch(()=>{
+ status.textContent='El lanzador ya está preparado. Falta añadir NEXUS-CELL-85.html en esta carpeta del repositorio desde el paquete de instalación.';
+ button.textContent='Paquete del juego pendiente';button.disabled=true;
+});
+</script></body></html>
