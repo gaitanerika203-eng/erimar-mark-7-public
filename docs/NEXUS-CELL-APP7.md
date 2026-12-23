@@ -8,7 +8,7 @@ The supplied NEXUS CELL HTML game is being integrated as a static, same-origin A
 - Game asset required: `public/nexus-cell/NEXUS-CELL-85.html`
 - Bridge: `public/nexus-cell/app7-bridge.js`
 
-The game asset is delivered separately in `NEXUS-CELL-APP7-INSTALL.zip` because it is a large, single-file HTML upload. Extract it and add `public/nexus-cell/NEXUS-CELL-85.html` to this repository/branch. The bridge and launcher are tracked in this PR.
+`public/nexus-cell/NEXUS-CELL-85.html` is tracked in this branch and is the authoritative offline game. The App 7 home button opens that HTML directly; `/nexus-cell/` remains an optional launcher and `/nexus-cell/play.html` remains the fullscreen shell. The cover artwork is not a required runtime asset; both pages use CSS artwork so the game does not depend on a missing `cover.webp` file.
 
 ## AI integration contract
 The bridge wraps the existing `Arena.botTarget` function without replacing local game physics. It sends a compact, bounded arena snapshot to same-origin `POST /api/nexus-cell/decision` no more often than once per 1.6 seconds. A valid response has this shape:
