@@ -21,11 +21,13 @@ These files are the source of truth for product boundaries, safety, Dify behavio
 - Do not loosen Bearer authentication, tenant isolation, Redis-backed rate limiting, HTTPS checks, fail-closed behavior, no-store headers, payload limits or human approval requirements.
 - Do not add hidden quotas, payment dependencies, background workers, external MCP calls or provider/model spending without explicit authorization.
 - Preserve the plan-only default and the human-approval gate for deployment and external side effects.
+- For AI coding proposals, read docs/AI-CODING-MODELS.md. The `/api/ai/code-assist` endpoint is disabled by default, uses the Vercel AI SDK 7, keeps keys server-side and returns proposal-only output. It does not edit files or execute commands.
+- Keep OpenRouter pinned to `openrouter/free`; never add paid fallback models. Groq and Google require explicit free-tier confirmation flags for the user-owned provider project.
 
 ## Runtime and validation
 - Target Node.js 22.x. The root application uses ESM; server/mark7-plan-api is a separate CommonJS Node 22 service.
 - Run:
-  - node --test tests/*.test.mjs
+  - node --test tests/*.test.mjs  # includes the AI model router tests
   - node --test server/mark7-plan-api/test/*.test.cjs
   - python -m unittest discover -s dify/erimar-mark7-connector -p 'test_*.py' -v
 - Report the actual Node and Python versions used. Do not claim Node 22 validation when another version was used.
