@@ -10,7 +10,8 @@
 - SOMAS → SOMAX → TROPIC → MCI → MCSIPIM → AttentiCI route representation, with **plan-only** semantics.
 - SOMAX capability normalization/deduplication and allowlisted privacy-safe AttentiCI metrics.
 - Ubuntu, Docker Compose, Vercel, Netlify, Render deployment adapters.
-- Node built-in tests and `.env.example`; no provider keys or paid services.
+- Async coding-assistant adapter through Vercel AI SDK 7 using Groq only (`openai/gpt-oss-120b`); Codex CLI/SDK can be configured to use the same Groq model. Disabled by default; server-side keys only.
+- Node built-in tests and `.env.example`; no provider keys or paid services are committed.
 
 ## Test locally
 ```bash
@@ -23,7 +24,7 @@ curl -H 'Content-Type: application/json' -d '{"goal":"Create a store", "capabili
 ## Usage limits
 This is **not** a production multi-tenant SaaS, deployed hosting platform or Dify-native plugin. All provider deployments are unconfigured templates; no customer databases, live MCP workers, integrations with private ERIMAR STYLE/VITRINA systems, or persistent telemetry services are embedded. Events exist only in each running process and do not contain prompts, tokens, client identifiers, emails or IPs. Do not expose publicly to high traffic without rate limiting, authentication and observability safeguards.
 
-Read [deployment guide](docs/DEPLOY.md) and [privacy policy](PRIVACY.md). All changes to production and external services require user authorization.
+Read [deployment guide](docs/DEPLOY.md), [AI coding models](docs/AI-CODING-MODELS.md) and [privacy policy](PRIVACY.md). The AI assistant only drafts code proposals; it does not write files, execute commands or deploy. All external provider use and production changes require explicit configuration and approval.
 
 **Rights reserved unless a separate LICENSE grants permission.** Marketplace eligibility and distribution rights must be reviewed separately.
 

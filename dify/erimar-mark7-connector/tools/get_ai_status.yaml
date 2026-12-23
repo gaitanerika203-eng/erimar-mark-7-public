@@ -1,0 +1,16 @@
+identity:
+  name: get_ai_status
+  author: gaitanerika203-eng
+  label:
+    en_US: Check App 7 Groq AI status
+    es_ES: Comprobar estado de IA Groq de App 7
+  icon: icon.svg
+description:
+  human:
+    en_US: Check whether App 7 has its Groq code-proposal endpoint configured.
+    es_ES: Comprueba si App 7 tiene configurado su endpoint de propuestas de código Groq.
+  llm: Read-only status check. Does not expose provider keys or invoke the model.
+parameters: []
+extra:
+  python:
+    source: tools/get_ai_status.py
