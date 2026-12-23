@@ -77,3 +77,10 @@ Use these labels:
 - Propuesta: an architectural improvement not implemented yet.
 
 Never say Codex is called by Dify unless a real authorized request/response trace proves that integration.
+
+
+## 6. Optional asynchronous coding model assistant
+
+App 7 also includes a separate code-proposal API documented in `docs/AI-CODING-MODELS.md`. It uses Vercel AI SDK 7 with OpenRouter, Groq and Google providers. The OpenRouter model is pinned to `openrouter/free`; Groq and Google remain unavailable until the operator confirms the exact provider account is entitled to free-tier use. The feature is disabled by default and protected by a dedicated server-side Bearer token.
+
+`POST /api/ai/code-assist` returns code proposals only. It does not write repository files, run shell commands, create commits or publish. To apply a proposal, pass the non-sensitive result to Codex in its authenticated repository workspace, review the changes on a feature branch and run the tests.
