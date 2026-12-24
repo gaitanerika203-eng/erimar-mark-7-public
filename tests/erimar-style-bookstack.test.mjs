@@ -42,3 +42,23 @@ test('BookStack relay fails closed without a valid HTTPS gateway', async () => {
   await handleErimarStyleBookStackSearch(req({ query: 'manual' }), res, { env: { ...env, ERIMAR_STYLE_GATEWAY_URL: 'http://localhost:3000' }, fetcher: async () => { calls++; } });
   assert.equal(res.statusCode, 503); assert.equal(calls, 0);
 });
+
+test('Vitrina relay uses its own dedicated token and never accepts the Style caller token', async () => {
+  const vitrinaToken = 'vitrina-caller-' + 'z'.repeat(32);
+  const scopedEnv = { ...env, MARK7_VITRINA_RESEARCH_API_TOKEN: vitrinaToken };
+  const rejected = responseMock();
+  let calls = 0;
+  await handleErimarStyleBookStackSearch(req({ query: 'manual' }), rejected, {
+    env: scopedEnv, caller: 'vitrina', fetcher: async () => { calls++; }
+  });
+  assert.equal(rejected.statusCode, 401);
+  assert.equal(calls, 0);
+
+  const accepted = responseMock();
+  await handleErimarStyleBookStackSearch(req({ query: 'manual' }, vitrinaToken), accepted, {
+    env: scopedEnv, caller: 'vitrina',
+    fetcher: async () => ({ ok: true, status: 200, text: async () => JSON.stringify({ ok: true, result: { answer: 'Pública' } }) })
+  });
+  assert.equal(accepted.statusCode, 200);
+  assert.equal(accepted.body.readOnly, true);
+});
