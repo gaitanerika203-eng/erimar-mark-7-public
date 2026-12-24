@@ -1,6 +1,7 @@
 import {plan,metrics,capabilities} from '../src/core.mjs';
 import {gatewayStatus} from '../src/gateway.mjs';
 import {handleAIRequest} from '../src/ai/http.mjs';
+import {handleErimarStyleBookStackSearch} from '../src/erimar-style-bookstack.mjs';
 export default async function handler(req,res){
  const url=new URL(req.url||'/', 'http://localhost');
  const path=url.searchParams.get('__path')||url.pathname;
@@ -11,6 +12,7 @@ export default async function handler(req,res){
  if(path==='/api/telemetry')return res.status(200).json(metrics());
  if((path==='/api/gateway/status'||path==='/api/gateway/providers')&&req.method==='GET')return res.status(200).json(gatewayStatus());
  if(path==='/api/ai/status'||path==='/api/ai/code-assist')return await handleAIRequest(req,res,path);
+ if(path==='/api/erimar-style/bookstack-search')return await handleErimarStyleBookStackSearch(req,res);
  if(path==='/api/nexus-cell/status'&&req.method==='GET')return res.status(200).json({
    service:'nexus-cell-driver-bridge',status:'setup-required',mode:'local-bots-fallback',
    remote_ai_enabled:false,reason:'driver_bridge_not_configured',
