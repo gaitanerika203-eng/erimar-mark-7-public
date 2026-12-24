@@ -48,14 +48,15 @@ async function readBody(req) {
   catch { return { error: 'invalid_json' }; }
 }
 
-export async function handleErimarStyleBookStackSearch(req, res, { env = process.env, fetcher = fetch } = {}) {
+export async function handleErimarStyleBookStackSearch(req, res, { env = process.env, fetcher = fetch, caller = "style" } = {}) {
   res.setHeader?.('cache-control', 'no-store');
   res.setHeader?.('x-content-type-options', 'nosniff');
   if (req.method !== 'POST') {
     res.setHeader?.('Allow', 'POST');
     return send(res, 405, { ok: false, error: 'method_not_allowed' });
   }
-  if (!safeEqualBearer(req.headers?.authorization, env.MARK7_STYLE_RESEARCH_API_TOKEN)) {
+  const expectedToken = caller === "vitrina" ? env.MARK7_VITRINA_RESEARCH_API_TOKEN : env.MARK7_STYLE_RESEARCH_API_TOKEN;
+  if (!safeEqualBearer(req.headers?.authorization, expectedToken)) {
     return send(res, 401, { ok: false, error: 'unauthorized' });
   }
   if (!/^application\/json(?:\s*;|\s*$)/i.test(req.headers?.['content-type'] || '')) {
