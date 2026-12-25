@@ -3,7 +3,7 @@ import {gatewayStatus} from '../src/gateway.mjs';
 import {handleAIRequest} from '../src/ai/http.mjs';
 import {handleErimarStyleBookStackSearch} from '../src/erimar-style-bookstack.mjs';
 import {handleRuntimeRequest} from '../src/runtime/http.mjs';
-import {handleErimarStyleBookStackSearch} from '../src/erimar-style-bookstack.mjs';
+
 export default async function handler(req,res){
  const url=new URL(req.url||'/', 'http://localhost');
  const path=url.searchParams.get('__path')||url.pathname;
