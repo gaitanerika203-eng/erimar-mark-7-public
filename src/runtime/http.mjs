@@ -3,6 +3,14 @@ import { getRuntimeStore } from './mongo-store.mjs';
 import { makeId, validateArtifact, validateCheckpoint, validateId, validateIdempotencyKey, validateProjectInput, validateTaskInput } from './contracts.mjs';
 
 const MAX_BODY_BYTES = 256 * 1024;
+const rateWindows = new Map();
+function enforceRateLimit(ownerUid, key, max = 60, windowMs = 60_000) {
+  const now = Date.now(); const id = ownerUid + ':' + key;
+  const recent = (rateWindows.get(id) || []).filter(ts => now - ts < windowMs);
+  if (recent.length >= max) throw Object.assign(new Error('rate_limit_exceeded'), { status: 429 });
+  recent.push(now); rateWindows.set(id, recent);
+  if (rateWindows.size > 5000) rateWindows.clear();
+}
 const json = (res, status, body) => {
   if (typeof res.status === 'function' && typeof res.json === 'function') return res.status(status).json(body);
   res.statusCode = status;
@@ -32,7 +40,7 @@ function safeError(error) {
   return { status, body: { error: code } };
 }
 async function ownerFor(req, env) {
-  return verifyFirebaseIdToken(req.headers?.authorization, env.MARK7_FIREBASE_PROJECT_ID, { fetchImpl: env.MARK7_FETCH || globalThis.fetch });
+  return verifyFirebaseIdToken(req.headers?.authorization, env.MARK7_FIREBASE_PROJECT_ID, { fetchImpl: globalThis.fetch });
 }
 async function ensureProject(store, ownerUid, projectId) {
   return store.projects.findOne({ ownerUid, id: projectId });
@@ -41,7 +49,7 @@ async function executeRoute(req, path, env, ownerUid) {
   const store = await getRuntimeStore(env);
   const parts = path.split('/').filter(Boolean);
   if (path === '/api/runtime/projects' && req.method === 'GET') {
-    const list = await store.projects.find({ ownerUid }, { projection: { _id: 0 } }).sort({ updatedAt: -1 }).limit(50).toArray();
+    const list = await store.projects.find({ ownerUid }, { projection: { _id: 0, ownerUid: 0 } }).sort({ updatedAt: -1 }).limit(50).toArray();
     return { status: 200, body: { projects: list } };
   }
   if (path === '/api/runtime/projects' && req.method === 'POST') {
@@ -54,7 +62,7 @@ async function executeRoute(req, path, env, ownerUid) {
       if (error?.code === 11000) return { status: 409, body: { error: 'project_slug_exists' } };
       throw error;
     }
-    const { _id, ...project } = doc; void _id;
+    const { _id, ownerUid: _ownerUid, ...project } = doc; void _id; void _ownerUid;
     return { status: 201, body: { project } };
   }
   if (parts[2] === 'projects' && parts.length >= 4) {
@@ -62,11 +70,11 @@ async function executeRoute(req, path, env, ownerUid) {
     const project = await ensureProject(store, ownerUid, projectId);
     if (!project) return { status: 404, body: { error: 'project_not_found' } };
     if (parts.length === 4 && req.method === 'GET') {
-      const { _id, ...value } = project; void _id;
+      const { _id, ownerUid: _ownerUid, ...value } = project; void _id; void _ownerUid;
       return { status: 200, body: { project: value } };
     }
     if (parts.length === 5 && parts[4] === 'tasks' && req.method === 'GET') {
-      const list = await store.tasks.find({ ownerUid, projectId }, { projection: { _id: 0 } }).sort({ createdAt: -1 }).limit(50).toArray();
+      const list = await store.tasks.find({ ownerUid, projectId }, { projection: { _id: 0, ownerUid: 0, idempotencyKey: 0 } }).sort({ createdAt: -1 }).limit(50).toArray();
       return { status: 200, body: { tasks: list } };
     }
     if (parts.length === 5 && parts[4] === 'tasks' && req.method === 'POST') {
@@ -89,7 +97,7 @@ async function executeRoute(req, path, env, ownerUid) {
         }
         throw error;
       }
-      const { _id, ...task } = doc; void _id;
+      const { _id, ownerUid: _ownerUid, idempotencyKey: _idempotencyKey, ...task } = doc; void _id; void _ownerUid; void _idempotencyKey;
       await store.projects.updateOne({ ownerUid, id: projectId }, { $set: { updatedAt: now }, $inc: { version: 1 } });
       return { status: 201, body: { task } };
     }
@@ -116,7 +124,7 @@ async function executeRoute(req, path, env, ownerUid) {
       const now = new Date();
       const doc = { id: makeId(), ownerUid, projectId, ...input, createdAt: now };
       await store.artifacts.insertOne(doc);
-      const { _id, content, ...artifact } = doc; void _id; void content;
+      const { _id, ownerUid: _ownerUid, content, ...artifact } = doc; void _id; void _ownerUid; void content;
       return { status: 201, body: { artifact } };
     }
   }
@@ -125,7 +133,7 @@ async function executeRoute(req, path, env, ownerUid) {
     const task = await store.tasks.findOne({ ownerUid, id: taskId });
     if (!task) return { status: 404, body: { error: 'task_not_found' } };
     if (req.method === 'GET') {
-      const { _id, ...value } = task; void _id;
+      const { _id, ownerUid: _ownerUid, idempotencyKey: _idempotencyKey, ...value } = task; void _id; void _ownerUid; void _idempotencyKey;
       return { status: 200, body: { task: value } };
     }
     if (req.method === 'POST' && parts.length === 5 && parts[4] === 'approve') {
@@ -138,13 +146,13 @@ async function executeRoute(req, path, env, ownerUid) {
         { $set: { status: 'approved_waiting_worker', 'approval.approvedAt': now, updatedAt: now } },
         { returnDocument: 'after' }
       );
-      const { _id, ...value } = result; void _id;
+      const { _id, ownerUid: _ownerUid, idempotencyKey: _idempotencyKey, ...value } = result; void _id; void _ownerUid; void _idempotencyKey;
       return { status: 200, body: { task: value, execution: 'not_started', reason: 'sandbox_worker_not_available' } };
     }
   }
   if (parts[2] === 'artifacts' && parts.length === 4 && req.method === 'GET') {
     const artifactId = validateId(parts[3], 'artifact_id');
-    const artifact = await store.artifacts.findOne({ ownerUid, id: artifactId }, { projection: { _id: 0 } });
+    const artifact = await store.artifacts.findOne({ ownerUid, id: artifactId }, { projection: { _id: 0, ownerUid: 0 } });
     if (!artifact) return { status: 404, body: { error: 'artifact_not_found' } };
     return { status: 200, body: { artifact } };
   }
@@ -166,6 +174,7 @@ export async function handleRuntimeRequest(req, res, path, env = process.env) {
   if (!path.startsWith('/api/runtime/')) return false;
   try {
     const owner = await ownerFor(req, env);
+    enforceRateLimit(owner.uid, req.method + ':' + path);
     const result = await executeRoute(req, path, env, owner.uid);
     return json(res, result.status, result.body);
   } catch (error) {
