@@ -15,7 +15,7 @@ export default async function handler(req,res){
  if(path==='/api/capabilities')return res.status(200).json({capabilities});
  if(path==='/api/telemetry')return res.status(200).json(metrics());
  if((path==='/api/gateway/status'||path==='/api/gateway/providers')&&req.method==='GET')return res.status(200).json(gatewayStatus());
- if(path==='/api/ai/status'||path==='/api/ai/code-assist')return await handleAIRequest(req,res,path);
+ if(path==='/api/ai/status'||path==='/api/ai/code-assist'||path==='/api/ai/proposal')return await handleAIRequest(req,res,path);
  if(path==='/api/erimar-style/bookstack-search')return await handleErimarStyleBookStackSearch(req,res);
  if(path==='/api/erimar-vitrina/bookstack-search')return await handleErimarStyleBookStackSearch(req,res,{caller:'vitrina'});
  if(path==='/api/nexus-cell/status'&&req.method==='GET')return res.status(200).json({
