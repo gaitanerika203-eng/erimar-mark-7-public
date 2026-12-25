@@ -41,6 +41,30 @@ test('Groq is available only when App 7, auth, key and free-tier confirmation ar
   assert.equal(ready.provider.model, GROQ_MODEL_ID);
 });
 
+test('AI status reports Groq, Codex and MAREB truthfully without enabling unconnected execution', () => {
+  const disabled = aiModelStatus({});
+  assert.equal(disabled.pillars.groq.available, false);
+  assert.equal(disabled.pillars.codex.available, false);
+  assert.equal(disabled.pillars.codex.runtimeConnected, false);
+  assert.equal(disabled.pillars.mareb.available, false);
+  assert.equal(disabled.pillars.mareb.writesEnabled, false);
+
+  const configured = aiModelStatus({
+    ...freeGroqEnv,
+    ERIMAR_STYLE_GATEWAY_URL: 'https://erimar-style.vercel.app',
+    ERIMAR_APP7_GATEWAY_TOKEN: 'gateway-token-' + 'a'.repeat(32),
+    MARK7_STYLE_RESEARCH_API_TOKEN: 'caller-token-' + 'b'.repeat(32)
+  });
+  assert.equal(configured.pillars.groq.available, true);
+  assert.equal(configured.pillars.codex.runtimeConnected, false);
+  assert.equal(configured.pillars.mareb.status, 'configured-unverified');
+  assert.equal(configured.pillars.mareb.bookstackSearchConfigured, true);
+  assert.equal(configured.pillars.mareb.writesEnabled, false);
+  const serialized = JSON.stringify(configured);
+  assert.equal(serialized.includes(GROQ_KEY), false);
+  assert.equal(serialized.includes('gateway-token-'), false);
+});
+
 test('API token uses constant-time digest comparison and requires a 32-character Bearer token', () => {
   const env = { MARK7_AI_API_TOKEN: API_TOKEN };
   assert.equal(isAuthorizedAIRequest(`Bearer ${API_TOKEN}`, env), true);
