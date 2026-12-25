@@ -12,7 +12,7 @@ export const handler=async (req,res)=>{
  if(req.method==='GET'&&path==='/api/capabilities')return json(res,200,{capabilities,providers:['Ubuntu','Docker','Vercel','Netlify','Render']});
  if(req.method==='GET'&&path==='/api/telemetry')return json(res,200,metrics());
  if(req.method==='GET'&&(path==='/api/gateway/status'||path==='/api/gateway/providers'))return json(res,200,gatewayStatus());
- if(path==='/api/ai/status'||path==='/api/ai/code-assist')return await handleAIRequest(req,res,path);
+ if(path==='/api/ai/status'||path==='/api/ai/code-assist'||path==='/api/ai/proposal')return await handleAIRequest(req,res,path);
  if(req.method==='POST'&&path==='/api/plan'){
  let data='',size=0;req.on('data',c=>{size+=c.length;if(size>8192){json(res,413,{error:'too_large'});req.destroy();return;}data+=c;});
  req.on('end',()=>{if(size>8192)return;try{json(res,200,plan(JSON.parse(data)));}catch{json(res,400,{error:'invalid_input'});}});return;
