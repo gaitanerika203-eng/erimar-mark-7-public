@@ -27,7 +27,8 @@ export function aiModelStatus(env = process.env) {
   const freeTierConfirmed = env.MARK7_AI_GROQ_FREE_TIER_CONFIRMED === 'true';
   const available = enabled && authConfigured && credentialConfigured && freeTierConfirmed;
   const relay = gatewayStatus(env);
-  const vitrinaAuthConfigured = configured(env.MARK7_AI_VITRINA_TOKEN, 32);\n  const marebReadOnlyConfigured = relay.relay.ready &&
+  const vitrinaAuthConfigured = configured(env.MARK7_AI_VITRINA_TOKEN, 32);
+  const marebReadOnlyConfigured = relay.relay.ready &&
     configured(env.MARK7_STYLE_RESEARCH_API_TOKEN, 32);
 
   return {
@@ -42,7 +43,8 @@ export function aiModelStatus(env = process.env) {
       available
     },
     mode: 'code-proposal-only',
-    vitrinaAuthConfigured,\n    vitrinaProposalEnabled: available && env.MARK7_AI_VITRINA_ENABLED === 'true' && vitrinaAuthConfigured,
+    vitrinaAuthConfigured,
+    vitrinaProposalEnabled: available && env.MARK7_AI_VITRINA_ENABLED === 'true' && vitrinaAuthConfigured,
     pillars: {
       groq: {
         role: 'model-inference',
