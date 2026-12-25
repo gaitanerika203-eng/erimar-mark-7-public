@@ -279,7 +279,7 @@ test('Vitrina proposal API requires its dedicated enable flag and allowlisted ta
     };
   }
   const disabled = responseCapture();
-  await handleAIRequest(request, disabled.res, '/api/ai/proposal', freeGroqEnv);
+  await handleAIRequest(request, disabled.res, '/api/ai/proposal', { ...freeGroqEnv, MARK7_AI_VITRINA_TOKEN: VITRINA_TOKEN });
   assert.equal(disabled.read().statusCode, 503);
   assert.deepEqual(disabled.read().body, { error: 'vitrina_proposal_not_available' });
 
