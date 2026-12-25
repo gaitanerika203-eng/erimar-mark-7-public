@@ -2,7 +2,7 @@
 
 ![ERIMAR MARK 7 logo](assets/mark7-icon.png)
 
-**Public, portable, privacy-conscious planning assistant.** Commercial Matrix Gold identity. Separate from all private ERIMAR systems.
+**Public, portable planning API with an optional private owner-scoped project runtime.** Commercial Matrix Gold identity. Private runtime remains disabled unless explicitly configured.
 
 ## Included
 - Original ChatGPT/Codex public agent skill and icon, preserved from v0.2.1.
@@ -11,6 +11,7 @@
 - SOMAX capability normalization/deduplication and allowlisted privacy-safe AttentiCI metrics.
 - Ubuntu, Docker Compose, Vercel, Netlify, Render deployment adapters.
 - Async coding-assistant adapter through Vercel AI SDK 7 using Groq only (`openai/gpt-oss-120b`); Codex CLI/SDK can be configured to use the same Groq model. Disabled by default; server-side keys only.
+- Private runtime API for Firebase-authenticated projects, tasks, checkpoints and SHA-256 artifact receipts using a dedicated MongoDB database; disabled by default.
 - Node built-in tests and `.env.example`; no provider keys or paid services are committed.
 
 ## Test locally
@@ -22,9 +23,9 @@ curl -H 'Content-Type: application/json' -d '{"goal":"Create a store", "capabili
 ```
 
 ## Usage limits
-This is **not** a production multi-tenant SaaS, deployed hosting platform or Dify-native plugin. All provider deployments are unconfigured templates; no customer databases, live MCP workers, integrations with private ERIMAR STYLE/VITRINA systems, or persistent telemetry services are embedded. Events exist only in each running process and do not contain prompts, tokens, client identifiers, emails or IPs. Do not expose publicly to high traffic without rate limiting, authentication and observability safeguards.
+The public planning API remains lightweight and plan-only. The optional private runtime now supports owner-scoped project metadata, approval-gated task records, checkpoints and bounded text artifacts in MongoDB when configured. It is not yet a complete autonomous build platform: no isolated sandbox worker is shipped or connected, so approving a build/test/repair task records approval but does not execute code. Runtime telemetry remains process-local; runtime records are tenant-scoped in MongoDB. Do not enable the private runtime until Firebase and MongoDB configuration, backups, database access controls and a real two-owner isolation test are completed.
 
-Read [deployment guide](docs/DEPLOY.md), [AI coding models](docs/AI-CODING-MODELS.md) and [privacy policy](PRIVACY.md). The AI assistant only drafts code proposals; it does not write files, execute commands or deploy. All external provider use and production changes require explicit configuration and approval.
+Read [deployment guide](docs/DEPLOY.md), [AI coding models](docs/AI-CODING-MODELS.md) and [privacy policy](PRIVACY.md). The AI coding assistant only drafts code proposals; the private runtime stores projects and work records but does not write source files, execute commands, run builds or deploy. All external provider use and production changes require explicit configuration and approval.
 
 **Rights reserved unless a separate LICENSE grants permission.** Marketplace eligibility and distribution rights must be reviewed separately.
 
