@@ -6,7 +6,7 @@ This is an optional, private, Firebase-authenticated project workspace. The publ
 
 ## Identity and isolation
 
-The caller's Firebase ID token is verified with the Firebase Secure Token public signing keys, RS256 signature, exact audience/issuer, subject and time claims. The tenant owner is derived from the signed subject; caller-supplied owner IDs are not accepted. Every Mongo query includes `ownerUid`.
+The caller's Firebase ID token is verified with the Firebase Secure Token public signing keys, RS256 signature, exact audience/issuer, subject and time claims. The tenant owner is derived from the signed subject; caller-supplied owner IDs are not accepted. Every Mongo query includes `ownerUid`. The initial rate guard is per running process/instance; it is not a global WAF or distributed rate limiter.
 
 MongoDB collections use the `mark7_` prefix in a dedicated database: projects, tasks, checkpoints and artifacts. Indexes enforce owner-scoped slugs and idempotency. Do not share a DB user, database or artifact bucket with Faro.
 
