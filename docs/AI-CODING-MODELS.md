@@ -92,3 +92,30 @@ npm audit
 ```
 
 Las pruebas mockean la respuesta de Groq: no consumen cuota. Una prueba real necesita la clave privada en el host y una cuenta Groq Free disponible. No envíes claves en prompts ni registres sus valores en logs.
+
+
+## Conexión privada de propuestas de ERIMAR Vitrina
+
+App 7 sirve propuestas y respuestas de texto a ERIMAR Vitrina mediante POST /api/ai/proposal.
+La llamada es servidor-a-servidor y usa una credencial exclusiva de Vitrina. El navegador no recibe el token ni la clave Groq.
+
+Cuerpo permitido: task, prompt, context, language y application_instructions.
+Tareas admitidas: marketing, analysis, content, code y assistant. No hay herramientas,
+acciones externas, escrituras de repositorio ni ejecución de comandos.
+
+Mantén desactivado hasta configurar las credenciales y comprobar el plan Free:
+- MARK7_AI_ENABLED=true
+- MARK7_AI_VITRINA_ENABLED=true
+- MARK7_AI_API_TOKEN: token general separado para las demás rutas privadas de App 7.
+- MARK7_AI_VITRINA_TOKEN: token aleatorio exclusivo de Vitrina, mínimo 32 caracteres.
+- GROQ_API_KEY: clave Groq guardada únicamente en App 7.
+- MARK7_AI_GROQ_FREE_TIER_CONFIRMED=true: atestación del operador después de revisar el plan Free y sus límites.
+
+En el proyecto Vercel de Vitrina configura ERIMAR_APP7_GROQ_ENABLED=true y
+ERIMAR_APP7_GROQ_TOKEN con el mismo secreto que MARK7_AI_VITRINA_TOKEN.
+No reutilices el token general MARK7_AI_API_TOKEN, ni el de BookStack/Dify, ni secretos de ERIMAR STYLE.
+
+GET /api/ai/status informa vitrinaAuthConfigured y vitrinaProposalEnabled sin revelar el valor del token.
+Vitrina solo considera Groq disponible cuando provider.available=true y vitrinaProposalEnabled=true.
+La confirmación Free es una salvaguarda operativa, no un bloqueo financiero verificable;
+no cambies el plan ni agregues método de pago.

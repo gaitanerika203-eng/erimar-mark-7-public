@@ -1,16 +1,23 @@
 import {plan,metrics,capabilities} from '../src/core.mjs';
 import {gatewayStatus} from '../src/gateway.mjs';
 import {handleAIRequest} from '../src/ai/http.mjs';
+import {handleErimarStyleBookStackSearch} from '../src/erimar-style-bookstack.mjs';
+import {handleRuntimeRequest} from '../src/runtime/http.mjs';
+
 export default async function handler(req,res){
  const url=new URL(req.url||'/', 'http://localhost');
  const path=url.searchParams.get('__path')||url.pathname;
  res.setHeader('cache-control','no-store');
  res.setHeader('x-content-type-options','nosniff');
- if(path==='/healthz')return res.status(200).json({status:'ok',mode:'serverless-plan-only'});
+ if(path==='/api/runtime/status')return await handleRuntimeRequest(req,res,path);
+ if(path.startsWith('/api/runtime/'))return await handleRuntimeRequest(req,res,path);
+ if(path==='/healthz')return res.status(200).json({status:'ok',mode:'plan-only',privateRuntime:process.env.MARK7_RUNTIME_ENABLED==='true'});
  if(path==='/api/capabilities')return res.status(200).json({capabilities});
  if(path==='/api/telemetry')return res.status(200).json(metrics());
  if((path==='/api/gateway/status'||path==='/api/gateway/providers')&&req.method==='GET')return res.status(200).json(gatewayStatus());
- if(path==='/api/ai/status'||path==='/api/ai/code-assist')return await handleAIRequest(req,res,path);
+ if(path==='/api/ai/status'||path==='/api/ai/code-assist'||path==='/api/ai/proposal')return await handleAIRequest(req,res,path);
+ if(path==='/api/erimar-style/bookstack-search')return await handleErimarStyleBookStackSearch(req,res);
+ if(path==='/api/erimar-vitrina/bookstack-search')return await handleErimarStyleBookStackSearch(req,res,{caller:'vitrina'});
  if(path==='/api/nexus-cell/status'&&req.method==='GET')return res.status(200).json({
    service:'nexus-cell-driver-bridge',status:'setup-required',mode:'local-bots-fallback',
    remote_ai_enabled:false,reason:'driver_bridge_not_configured',
