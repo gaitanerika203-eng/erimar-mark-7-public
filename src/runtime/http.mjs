@@ -55,11 +55,18 @@ async function executeRoute(req, path, env, ownerUid) {
   if (path === '/api/runtime/projects' && req.method === 'POST') {
     const parsed = await readBody(req); if(parsed.error) return {status:413,body:{error:parsed.error}};
     const input = validateProjectInput(parsed.value);
+    const key = validateIdempotencyKey(req.headers?.['idempotency-key']);
+    const existing = await store.projects.findOne({ ownerUid, idempotencyKey: key });
+    if (existing) { const { _id, ownerUid: _ownerUid, idempotencyKey: _idem, ...project } = existing; void _id; void _ownerUid; void _idem; return { status: 200, body: { project, reused: true } }; }
     const now = new Date();
-    const doc = { id: makeId(), ownerUid, ...input, state: 'active', version: 1, createdAt: now, updatedAt: now };
+    const doc = { id: makeId(), ownerUid, idempotencyKey: key, ...input, state: 'active', version: 1, createdAt: now, updatedAt: now };
     try { await store.projects.insertOne(doc); }
     catch (error) {
-      if (error?.code === 11000) return { status: 409, body: { error: 'project_slug_exists' } };
+      if (error?.code === 11000) {
+        const byKey = await store.projects.findOne({ ownerUid, idempotencyKey: key });
+        if (byKey && byKey.slug === input.slug) { const { _id, ownerUid: _ownerUid, idempotencyKey: _idem, ...project } = byKey; void _id; void _ownerUid; void _idem; return { status: 200, body: { project, reused: true } }; }
+        return { status: 409, body: { error: 'project_slug_or_idempotency_conflict' } };
+      }
       throw error;
     }
     const { _id, ownerUid: _ownerUid, ...project } = doc; void _id; void _ownerUid;
@@ -102,7 +109,7 @@ async function executeRoute(req, path, env, ownerUid) {
       return { status: 201, body: { task } };
     }
     if (parts.length === 5 && parts[4] === 'checkpoints' && req.method === 'GET') {
-      const list = await store.checkpoints.find({ ownerUid, projectId }, { projection: { _id: 0, payload: 0 } }).sort({ createdAt: -1 }).limit(30).toArray();
+      const list = await store.checkpoints.find({ ownerUid, projectId }, { projection: { _id: 0, ownerUid: 0, idempotencyKey: 0, snapshot: 0 } }).sort({ createdAt: -1 }).limit(30).toArray();
       return { status: 200, body: { checkpoints: list } };
     }
     if (parts.length === 5 && parts[4] === 'checkpoints' && req.method === 'POST') {
@@ -121,10 +128,13 @@ async function executeRoute(req, path, env, ownerUid) {
     if (parts.length === 5 && parts[4] === 'artifacts' && req.method === 'POST') {
       const parsed = await readBody(req); if(parsed.error) return {status:413,body:{error:parsed.error}};
       const input = validateArtifact(parsed.value);
+      const key = validateIdempotencyKey(req.headers?.['idempotency-key']);
+      const prior = await store.artifacts.findOne({ ownerUid, idempotencyKey: key });
+      if (prior) { if (prior.sha256 !== input.sha256 || prior.projectId !== projectId) return {status:409,body:{error:'idempotency_key_conflict'}}; const { _id, ownerUid: _ownerUid, idempotencyKey: _idem, content, ...artifact } = prior; void _id; void _ownerUid; void _idem; void content; return {status:200,body:{artifact,reused:true}}; }
       const now = new Date();
-      const doc = { id: makeId(), ownerUid, projectId, ...input, createdAt: now };
-      await store.artifacts.insertOne(doc);
-      const { _id, ownerUid: _ownerUid, content, ...artifact } = doc; void _id; void _ownerUid; void content;
+      const doc = { id: makeId(), ownerUid, projectId, idempotencyKey: key, ...input, createdAt: now };
+      try { await store.artifacts.insertOne(doc); } catch(error) { if(error?.code===11000) return {status:409,body:{error:'idempotency_key_conflict'}}; throw error; }
+      const { _id, ownerUid: _ownerUid, idempotencyKey: _idem, content, ...artifact } = doc; void _id; void _ownerUid; void _idem; void content;
       return { status: 201, body: { artifact } };
     }
   }
@@ -149,6 +159,12 @@ async function executeRoute(req, path, env, ownerUid) {
       const { _id, ownerUid: _ownerUid, idempotencyKey: _idempotencyKey, ...value } = result; void _id; void _ownerUid; void _idempotencyKey;
       return { status: 200, body: { task: value, execution: 'not_started', reason: 'sandbox_worker_not_available' } };
     }
+  }
+  if (parts[2] === 'checkpoints' && parts.length === 4 && req.method === 'GET') {
+    const checkpointId = validateId(parts[3], 'checkpoint_id');
+    const checkpoint = await store.checkpoints.findOne({ ownerUid, id: checkpointId }, { projection: { _id: 0, ownerUid: 0, idempotencyKey: 0 } });
+    if (!checkpoint) return { status: 404, body: { error: 'checkpoint_not_found' } };
+    return { status: 200, body: { checkpoint } };
   }
   if (parts[2] === 'artifacts' && parts.length === 4 && req.method === 'GET') {
     const artifactId = validateId(parts[3], 'artifact_id');
