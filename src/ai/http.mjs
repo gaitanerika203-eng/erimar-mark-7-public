@@ -55,7 +55,7 @@ export async function handleAIRequest(req, res, path, env = process.env) {
     if (typeof res.setHeader === 'function') res.setHeader('Allow', 'POST');
     return send(res, 405, { error: 'method_not_allowed' });
   }
-  if (!isAuthorizedAIRequest(req.headers?.authorization, env)) {
+  const isProposal = path === '/api/ai/proposal';\n  const authorizationEnv = isProposal ? { ...env, MARK7_AI_API_TOKEN: env.MARK7_AI_VITRINA_TOKEN } : env;\n  if (!isAuthorizedAIRequest(req.headers?.authorization, authorizationEnv)) {
     return send(res, 401, { error: 'unauthorized' });
   }
   if (!/^application\/json(?:\s*;|\s*$)/i.test(req.headers?.['content-type'] || '')) {
