@@ -1,0 +1,175 @@
+import { verifyFirebaseIdToken } from './firebase-auth.mjs';
+import { getRuntimeStore } from './mongo-store.mjs';
+import { makeId, validateArtifact, validateCheckpoint, validateId, validateIdempotencyKey, validateProjectInput, validateTaskInput } from './contracts.mjs';
+
+const MAX_BODY_BYTES = 256 * 1024;
+const json = (res, status, body) => {
+  if (typeof res.status === 'function' && typeof res.json === 'function') return res.status(status).json(body);
+  res.statusCode = status;
+  res.setHeader('content-type','application/json; charset=utf-8');
+  res.setHeader('cache-control','no-store');
+  res.setHeader('x-content-type-options','nosniff');
+  res.end(JSON.stringify(body));
+};
+async function readBody(req) {
+  if (req.body !== undefined) {
+    const serialized = JSON.stringify(req.body);
+    if (Buffer.byteLength(serialized) > MAX_BODY_BYTES) return { error: 'payload_too_large' };
+    return { value: req.body };
+  }
+  const chunks=[]; let size=0;
+  for await (const chunk of req) {
+    size += chunk.length;
+    if (size > MAX_BODY_BYTES) return { error: 'payload_too_large' };
+    chunks.push(chunk);
+  }
+  try { return { value: chunks.length ? JSON.parse(Buffer.concat(chunks).toString('utf8')) : {} }; }
+  catch { return { error: 'invalid_json' }; }
+}
+function safeError(error) {
+  const status = Number.isInteger(error?.status) ? error.status : 500;
+  const code = typeof error?.message === 'string' && /^[a-z0-9_]{3,80}$/.test(error.message) ? error.message : 'runtime_request_failed';
+  return { status, body: { error: code } };
+}
+async function ownerFor(req, env) {
+  return verifyFirebaseIdToken(req.headers?.authorization, env.MARK7_FIREBASE_PROJECT_ID, { fetchImpl: env.MARK7_FETCH || globalThis.fetch });
+}
+async function ensureProject(store, ownerUid, projectId) {
+  return store.projects.findOne({ ownerUid, id: projectId });
+}
+async function executeRoute(req, path, env, ownerUid) {
+  const store = await getRuntimeStore(env);
+  const parts = path.split('/').filter(Boolean);
+  if (path === '/api/runtime/projects' && req.method === 'GET') {
+    const list = await store.projects.find({ ownerUid }, { projection: { _id: 0 } }).sort({ updatedAt: -1 }).limit(50).toArray();
+    return { status: 200, body: { projects: list } };
+  }
+  if (path === '/api/runtime/projects' && req.method === 'POST') {
+    const parsed = await readBody(req); if(parsed.error) return {status:413,body:{error:parsed.error}};
+    const input = validateProjectInput(parsed.value);
+    const now = new Date();
+    const doc = { id: makeId(), ownerUid, ...input, state: 'active', version: 1, createdAt: now, updatedAt: now };
+    try { await store.projects.insertOne(doc); }
+    catch (error) {
+      if (error?.code === 11000) return { status: 409, body: { error: 'project_slug_exists' } };
+      throw error;
+    }
+    const { _id, ...project } = doc; void _id;
+    return { status: 201, body: { project } };
+  }
+  if (parts[2] === 'projects' && parts.length >= 4) {
+    const projectId = validateId(parts[3], 'project_id');
+    const project = await ensureProject(store, ownerUid, projectId);
+    if (!project) return { status: 404, body: { error: 'project_not_found' } };
+    if (parts.length === 4 && req.method === 'GET') {
+      const { _id, ...value } = project; void _id;
+      return { status: 200, body: { project: value } };
+    }
+    if (parts.length === 5 && parts[4] === 'tasks' && req.method === 'GET') {
+      const list = await store.tasks.find({ ownerUid, projectId }, { projection: { _id: 0 } }).sort({ createdAt: -1 }).limit(50).toArray();
+      return { status: 200, body: { tasks: list } };
+    }
+    if (parts.length === 5 && parts[4] === 'tasks' && req.method === 'POST') {
+      const parsed = await readBody(req); if(parsed.error) return {status:413,body:{error:parsed.error}};
+      const input = validateTaskInput(parsed.value);
+      const key = validateIdempotencyKey(req.headers?.['idempotency-key']);
+      const now = new Date();
+      const doc = {
+        id: makeId(), ownerUid, projectId, ...input, idempotencyKey: key,
+        status: 'pending_approval', approval: { required: true, approvedAt: null },
+        execution: { enabled: false, state: 'sandbox_not_configured', note: 'No code is executed by this API.' },
+        createdAt: now, updatedAt: now
+      };
+      try { await store.tasks.insertOne(doc); }
+      catch (error) {
+        if (error?.code === 11000) {
+          const existing = await store.tasks.findOne({ ownerUid, idempotencyKey: key }, { projection: { _id: 0 } });
+          if (existing && existing.projectId === projectId && existing.type === input.type && existing.goal === input.goal) return { status: 200, body: { task: existing, reused: true } };
+          return { status: 409, body: { error: 'idempotency_key_conflict' } };
+        }
+        throw error;
+      }
+      const { _id, ...task } = doc; void _id;
+      await store.projects.updateOne({ ownerUid, id: projectId }, { $set: { updatedAt: now }, $inc: { version: 1 } });
+      return { status: 201, body: { task } };
+    }
+    if (parts.length === 5 && parts[4] === 'checkpoints' && req.method === 'GET') {
+      const list = await store.checkpoints.find({ ownerUid, projectId }, { projection: { _id: 0, payload: 0 } }).sort({ createdAt: -1 }).limit(30).toArray();
+      return { status: 200, body: { checkpoints: list } };
+    }
+    if (parts.length === 5 && parts[4] === 'checkpoints' && req.method === 'POST') {
+      const parsed = await readBody(req); if(parsed.error) return {status:413,body:{error:parsed.error}};
+      const input = validateCheckpoint(parsed.value);
+      const now = new Date();
+      const doc = { id: makeId(), ownerUid, projectId, ...input, createdAt: now };
+      await store.checkpoints.insertOne(doc);
+      const { _id, snapshot, ...checkpoint } = doc; void _id; void snapshot;
+      return { status: 201, body: { checkpoint } };
+    }
+    if (parts.length === 5 && parts[4] === 'artifacts' && req.method === 'GET') {
+      const list = await store.artifacts.find({ ownerUid, projectId }, { projection: { _id: 0, content: 0 } }).sort({ createdAt: -1 }).limit(30).toArray();
+      return { status: 200, body: { artifacts: list } };
+    }
+    if (parts.length === 5 && parts[4] === 'artifacts' && req.method === 'POST') {
+      const parsed = await readBody(req); if(parsed.error) return {status:413,body:{error:parsed.error}};
+      const input = validateArtifact(parsed.value);
+      const now = new Date();
+      const doc = { id: makeId(), ownerUid, projectId, ...input, createdAt: now };
+      await store.artifacts.insertOne(doc);
+      const { _id, content, ...artifact } = doc; void _id; void content;
+      return { status: 201, body: { artifact } };
+    }
+  }
+  if (parts[2] === 'tasks' && parts.length === 4) {
+    const taskId = validateId(parts[3], 'task_id');
+    const task = await store.tasks.findOne({ ownerUid, id: taskId });
+    if (!task) return { status: 404, body: { error: 'task_not_found' } };
+    if (req.method === 'GET') {
+      const { _id, ...value } = task; void _id;
+      return { status: 200, body: { task: value } };
+    }
+    if (req.method === 'POST' && parts[4] === 'approve') {
+      const parsed = await readBody(req); if(parsed.error) return {status:413,body:{error:parsed.error}};
+      if (Object.keys(parsed.value || {}).some(key => key !== 'confirm') || parsed.value?.confirm !== true) return { status: 400, body: { error: 'explicit_approval_required' } };
+      if (task.status !== 'pending_approval') return { status: 409, body: { error: 'task_not_pending_approval' } };
+      const now = new Date();
+      const result = await store.tasks.findOneAndUpdate(
+        { ownerUid, id: taskId, status: 'pending_approval' },
+        { $set: { status: 'approved_waiting_worker', 'approval.approvedAt': now, updatedAt: now } },
+        { returnDocument: 'after' }
+      );
+      const { _id, ...value } = result; void _id;
+      return { status: 200, body: { task: value, execution: 'not_started', reason: 'sandbox_worker_not_available' } };
+    }
+  }
+  if (parts[2] === 'artifacts' && parts.length === 4 && req.method === 'GET') {
+    const artifactId = validateId(parts[3], 'artifact_id');
+    const artifact = await store.artifacts.findOne({ ownerUid, id: artifactId }, { projection: { _id: 0 } });
+    if (!artifact) return { status: 404, body: { error: 'artifact_not_found' } };
+    return { status: 200, body: { artifact } };
+  }
+  return { status: 404, body: { error: 'not_found' } };
+}
+
+export async function handleRuntimeRequest(req, res, path, env = process.env) {
+  if (path === '/api/runtime/status' && req.method === 'GET') {
+    return json(res, 200, {
+      enabled: env.MARK7_RUNTIME_ENABLED === 'true',
+      firebaseProjectConfigured: Boolean(env.MARK7_FIREBASE_PROJECT_ID),
+      mongoConfigured: Boolean(env.MARK7_MONGODB_URI),
+      persistence: env.MARK7_RUNTIME_ENABLED === 'true' && Boolean(env.MARK7_MONGODB_URI) ? 'configured_unverified' : 'setup_required',
+      sandboxWorker: 'not_available',
+      codeExecution: false,
+      productionWrites: false
+    });
+  }
+  if (!path.startsWith('/api/runtime/')) return false;
+  try {
+    const owner = await ownerFor(req, env);
+    const result = await executeRoute(req, path, env, owner.uid);
+    return json(res, result.status, result.body);
+  } catch (error) {
+    const result = safeError(error);
+    return json(res, result.status, result.body);
+  }
+}
