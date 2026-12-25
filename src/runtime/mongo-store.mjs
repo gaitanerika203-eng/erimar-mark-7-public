@@ -37,12 +37,15 @@ export async function getRuntimeStore(env = process.env) {
     storePromise = (async () => {
       await Promise.all([
         projects.createIndex({ ownerUid: 1, slug: 1 }, { unique: true, name: 'owner_slug_unique' }),
+        projects.createIndex({ ownerUid: 1, idempotencyKey: 1 }, { unique: true, name: 'owner_project_idem_unique' }),
         projects.createIndex({ ownerUid: 1, updatedAt: -1 }, { name: 'owner_projects_updated' }),
         tasks.createIndex({ ownerUid: 1, idempotencyKey: 1 }, { unique: true, name: 'owner_task_idem_unique' }),
         tasks.createIndex({ ownerUid: 1, projectId: 1, createdAt: -1 }, { name: 'project_tasks_recent' }),
         tasks.createIndex({ ownerUid: 1, status: 1, createdAt: 1 }, { name: 'owner_tasks_status' }),
         checkpoints.createIndex({ ownerUid: 1, projectId: 1, createdAt: -1 }, { name: 'project_checkpoints_recent' }),
+        checkpoints.createIndex({ ownerUid: 1, idempotencyKey: 1 }, { unique: true, name: 'owner_checkpoint_idem_unique' }),
         artifacts.createIndex({ ownerUid: 1, projectId: 1, createdAt: -1 }, { name: 'project_artifacts_recent' }),
+        artifacts.createIndex({ ownerUid: 1, idempotencyKey: 1 }, { unique: true, name: 'owner_artifact_idem_unique' }),
         artifacts.createIndex({ ownerUid: 1, id: 1 }, { unique: true, name: 'owner_artifact_id_unique' })
       ]);
       return Object.freeze({ projects, tasks, checkpoints, artifacts });
