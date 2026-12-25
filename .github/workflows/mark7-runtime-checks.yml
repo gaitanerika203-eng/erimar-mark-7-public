@@ -1,0 +1,41 @@
+name: MARK7 private runtime and public API checks
+on:
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'api/**'
+      - 'tests/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'vercel.json'
+      - 'render.yaml'
+      - '.env.example'
+      - 'docs/**'
+      - '.github/workflows/mark7-runtime-checks.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'api/**'
+      - 'tests/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'vercel.json'
+      - 'render.yaml'
+      - '.env.example'
+      - 'docs/**'
+      - '.github/workflows/mark7-runtime-checks.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm test
