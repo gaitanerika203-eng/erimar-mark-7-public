@@ -117,7 +117,7 @@ async function executeRoute(req, path, env, ownerUid) {
       const input = validateCheckpoint(parsed.value);
       const key = validateIdempotencyKey(req.headers?.['idempotency-key']);
       const prior = await store.checkpoints.findOne({ ownerUid, idempotencyKey: key });
-      if (prior) { if (prior.projectId !== projectId || prior.sha256 !== input.sha256) return {status:409,body:{error:'idempotency_key_conflict'}}; const { _id, ownerUid: _ownerUid, idempotencyKey: _idem, snapshot, ...checkpoint } = prior; void _id; void _ownerUid; void _idem; void snapshot; return { status: 200, body: { checkpoint, reused: true } }; }
+      if (prior) { if (prior.projectId !== projectId || prior.sha256 !== input.sha256 || prior.label !== input.label || prior.summary !== input.summary) return {status:409,body:{error:'idempotency_key_conflict'}}; const { _id, ownerUid: _ownerUid, idempotencyKey: _idem, snapshot, ...checkpoint } = prior; void _id; void _ownerUid; void _idem; void snapshot; return { status: 200, body: { checkpoint, reused: true } }; }
       const now = new Date();
       const doc = { id: makeId(), ownerUid, projectId, idempotencyKey: key, ...input, createdAt: now };
       try { await store.checkpoints.insertOne(doc); } catch(error) { if(error?.code===11000) return {status:409,body:{error:'idempotency_key_conflict'}}; throw error; }
@@ -133,7 +133,7 @@ async function executeRoute(req, path, env, ownerUid) {
       const input = validateArtifact(parsed.value);
       const key = validateIdempotencyKey(req.headers?.['idempotency-key']);
       const prior = await store.artifacts.findOne({ ownerUid, idempotencyKey: key });
-      if (prior) { if (prior.sha256 !== input.sha256 || prior.projectId !== projectId) return {status:409,body:{error:'idempotency_key_conflict'}}; const { _id, ownerUid: _ownerUid, idempotencyKey: _idem, content, ...artifact } = prior; void _id; void _ownerUid; void _idem; void content; return {status:200,body:{artifact,reused:true}}; }
+      if (prior) { if (prior.sha256 !== input.sha256 || prior.projectId !== projectId || prior.name !== input.name || prior.contentType !== input.contentType) return {status:409,body:{error:'idempotency_key_conflict'}}; const { _id, ownerUid: _ownerUid, idempotencyKey: _idem, content, ...artifact } = prior; void _id; void _ownerUid; void _idem; void content; return {status:200,body:{artifact,reused:true}}; }
       const now = new Date();
       const doc = { id: makeId(), ownerUid, projectId, idempotencyKey: key, ...input, createdAt: now };
       try { await store.artifacts.insertOne(doc); } catch(error) { if(error?.code===11000) return {status:409,body:{error:'idempotency_key_conflict'}}; throw error; }
