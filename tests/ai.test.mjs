@@ -322,27 +322,38 @@ test('Vitrina assistant proposal accepts trusted application rules and remains p
 });
 
 test('Vitrina proposal endpoint accepts application instructions only behind auth and the separate feature flag', async () => {
-  const request = {
-    method: 'POST',
-    headers: { authorization: `Bearer ${API_TOKEN}`, 'content-type': 'application/json' },
-    body: {
-      task: 'assistant',
-      prompt: 'Responde al cliente',
-      context: 'Contexto de prueba',
-      application_instructions: 'No inventes datos.'
-    }
-  };
-  let statusCode;
-  let body;
-  const res = {
-    setHeader() {},
-    status(code) { statusCode = code; return this; },
-    json(value) { body = value; return value; },
-    end(value) { body = JSON.parse(value); }
-  };
-  await handleAIRequest(request, res, '/api/ai/proposal', vitrinaGroqEnv);
-  assert.equal(statusCode, 200);
-  assert.equal(body.task, 'assistant');
-  assert.equal(body.requires_human_approval, true);
-  assert.equal(body.external_actions, false);
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response(JSON.stringify({
+    id: 'chatcmpl-vitrina-endpoint-test', object: 'chat.completion', created: 1,
+    model: GROQ_MODEL_ID,
+    choices: [{ index: 0, message: { role: 'assistant', content: 'Respuesta propuesta' }, finish_reason: 'stop' }],
+    usage: { prompt_tokens: 6, completion_tokens: 4, total_tokens: 10 }
+  }), { status: 200, headers: { 'content-type': 'application/json' } });
+  try {
+    const request = {
+      method: 'POST',
+      headers: { authorization: `Bearer ${API_TOKEN}`, 'content-type': 'application/json' },
+      body: {
+        task: 'assistant',
+        prompt: 'Responde al cliente',
+        context: 'Contexto de prueba',
+        application_instructions: 'No inventes datos.'
+      }
+    };
+    let statusCode;
+    let body;
+    const res = {
+      setHeader() {},
+      status(code) { statusCode = code; return this; },
+      json(value) { body = value; return value; },
+      end(value) { body = JSON.parse(value); }
+    };
+    await handleAIRequest(request, res, '/api/ai/proposal', vitrinaGroqEnv);
+    assert.equal(statusCode, 200);
+    assert.equal(body.task, 'assistant');
+    assert.equal(body.requires_human_approval, true);
+    assert.equal(body.external_actions, false);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });
