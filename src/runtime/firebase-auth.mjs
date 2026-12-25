@@ -58,8 +58,8 @@ export async function verifyFirebaseIdToken(authorization, projectId, {
   if (claims.aud !== projectId ||
       claims.iss !== 'https://securetoken.google.com/' + projectId ||
       typeof claims.sub !== 'string' || claims.sub.length < 1 || claims.sub.length > 128 ||
-      claims.exp <= seconds || claims.iat > seconds + 60 ||
-      (claims.auth_time && claims.auth_time > seconds + 60)) {
+      !Number.isFinite(claims.exp) || !Number.isFinite(claims.iat) || !Number.isFinite(claims.auth_time) ||
+      claims.exp <= seconds || claims.iat > seconds + 60 || claims.auth_time > seconds + 60) {
     throw Object.assign(new Error('invalid_token_claims'), { status: 401 });
   }
   return Object.freeze({ uid: claims.sub, email: typeof claims.email === 'string' ? claims.email : undefined });
