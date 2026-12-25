@@ -120,7 +120,7 @@ async function executeRoute(req, path, env, ownerUid) {
       return { status: 201, body: { artifact } };
     }
   }
-  if (parts[2] === 'tasks' && parts.length === 4) {
+  if (parts[2] === 'tasks' && ((parts.length === 4) || (parts.length === 5 && parts[4] === 'approve'))) {
     const taskId = validateId(parts[3], 'task_id');
     const task = await store.tasks.findOne({ ownerUid, id: taskId });
     if (!task) return { status: 404, body: { error: 'task_not_found' } };
@@ -128,7 +128,7 @@ async function executeRoute(req, path, env, ownerUid) {
       const { _id, ...value } = task; void _id;
       return { status: 200, body: { task: value } };
     }
-    if (req.method === 'POST' && parts[4] === 'approve') {
+    if (req.method === 'POST' && parts.length === 5 && parts[4] === 'approve') {
       const parsed = await readBody(req); if(parsed.error) return {status:413,body:{error:parsed.error}};
       if (Object.keys(parsed.value || {}).some(key => key !== 'confirm') || parsed.value?.confirm !== true) return { status: 400, body: { error: 'explicit_approval_required' } };
       if (task.status !== 'pending_approval') return { status: 409, body: { error: 'task_not_pending_approval' } };
