@@ -67,7 +67,7 @@ export async function handleAIRequest(req, res, path, env = process.env) {
   if (parsed.error) return send(res, 400, { error: parsed.error });
   const body = parsed.value;
   const isProposal = path === '/api/ai/proposal';
-  const allowedKeys = isProposal ? ['task', 'prompt', 'context', 'language'] : ['prompt', 'context', 'language'];
+  const allowedKeys = isProposal ? ['task', 'prompt', 'context', 'language', 'application_instructions'] : ['prompt', 'context', 'language'];
   if (!body || typeof body !== 'object' || Array.isArray(body) ||
       Object.keys(body).some(key => !allowedKeys.includes(key))) {
     return send(res, 400, { error: 'invalid_input' });
