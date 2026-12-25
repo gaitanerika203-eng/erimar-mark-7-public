@@ -49,7 +49,7 @@ async function executeRoute(req, path, env, ownerUid) {
   const store = await getRuntimeStore(env);
   const parts = path.split('/').filter(Boolean);
   if (path === '/api/runtime/projects' && req.method === 'GET') {
-    const list = await store.projects.find({ ownerUid }, { projection: { _id: 0, ownerUid: 0 } }).sort({ updatedAt: -1 }).limit(50).toArray();
+    const list = await store.projects.find({ ownerUid }, { projection: { _id: 0, ownerUid: 0, idempotencyKey: 0 } }).sort({ updatedAt: -1 }).limit(50).toArray();
     return { status: 200, body: { projects: list } };
   }
   if (path === '/api/runtime/projects' && req.method === 'POST') {
@@ -69,7 +69,7 @@ async function executeRoute(req, path, env, ownerUid) {
       }
       throw error;
     }
-    const { _id, ownerUid: _ownerUid, ...project } = doc; void _id; void _ownerUid;
+    const { _id, ownerUid: _ownerUid, idempotencyKey: _idem, ...project } = doc; void _id; void _ownerUid; void _idem;
     return { status: 201, body: { project } };
   }
   if (parts[2] === 'projects' && parts.length >= 4) {
@@ -99,7 +99,7 @@ async function executeRoute(req, path, env, ownerUid) {
       catch (error) {
         if (error?.code === 11000) {
           const existing = await store.tasks.findOne({ ownerUid, idempotencyKey: key }, { projection: { _id: 0 } });
-          if (existing && existing.projectId === projectId && existing.type === input.type && existing.goal === input.goal) return { status: 200, body: { task: existing, reused: true } };
+          if (existing && existing.projectId === projectId && existing.type === input.type && existing.goal === input.goal) { const { _id, ownerUid: _ownerUid, idempotencyKey: _idem, ...task } = existing; void _id; void _ownerUid; void _idem; return { status: 200, body: { task, reused: true } }; }
           return { status: 409, body: { error: 'idempotency_key_conflict' } };
         }
         throw error;
@@ -115,14 +115,17 @@ async function executeRoute(req, path, env, ownerUid) {
     if (parts.length === 5 && parts[4] === 'checkpoints' && req.method === 'POST') {
       const parsed = await readBody(req); if(parsed.error) return {status:413,body:{error:parsed.error}};
       const input = validateCheckpoint(parsed.value);
+      const key = validateIdempotencyKey(req.headers?.['idempotency-key']);
+      const prior = await store.checkpoints.findOne({ ownerUid, idempotencyKey: key });
+      if (prior) { const { _id, ownerUid: _ownerUid, idempotencyKey: _idem, snapshot, ...checkpoint } = prior; void _id; void _ownerUid; void _idem; void snapshot; return { status: 200, body: { checkpoint, reused: true } }; }
       const now = new Date();
-      const doc = { id: makeId(), ownerUid, projectId, ...input, createdAt: now };
-      await store.checkpoints.insertOne(doc);
-      const { _id, snapshot, ...checkpoint } = doc; void _id; void snapshot;
+      const doc = { id: makeId(), ownerUid, projectId, idempotencyKey: key, ...input, createdAt: now };
+      try { await store.checkpoints.insertOne(doc); } catch(error) { if(error?.code===11000) return {status:409,body:{error:'idempotency_key_conflict'}}; throw error; }
+      const { _id, ownerUid: _ownerUid, idempotencyKey: _idem, snapshot, ...checkpoint } = doc; void _id; void _ownerUid; void _idem; void snapshot;
       return { status: 201, body: { checkpoint } };
     }
     if (parts.length === 5 && parts[4] === 'artifacts' && req.method === 'GET') {
-      const list = await store.artifacts.find({ ownerUid, projectId }, { projection: { _id: 0, content: 0 } }).sort({ createdAt: -1 }).limit(30).toArray();
+      const list = await store.artifacts.find({ ownerUid, projectId }, { projection: { _id: 0, ownerUid: 0, idempotencyKey: 0, content: 0 } }).sort({ createdAt: -1 }).limit(30).toArray();
       return { status: 200, body: { artifacts: list } };
     }
     if (parts.length === 5 && parts[4] === 'artifacts' && req.method === 'POST') {
@@ -168,7 +171,7 @@ async function executeRoute(req, path, env, ownerUid) {
   }
   if (parts[2] === 'artifacts' && parts.length === 4 && req.method === 'GET') {
     const artifactId = validateId(parts[3], 'artifact_id');
-    const artifact = await store.artifacts.findOne({ ownerUid, id: artifactId }, { projection: { _id: 0, ownerUid: 0 } });
+    const artifact = await store.artifacts.findOne({ ownerUid, id: artifactId }, { projection: { _id: 0, ownerUid: 0, idempotencyKey: 0 } });
     if (!artifact) return { status: 404, body: { error: 'artifact_not_found' } };
     return { status: 200, body: { artifact } };
   }
