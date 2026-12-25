@@ -7,9 +7,9 @@ function connectionString(value) {
   let url;
   try { url = new URL(value); } catch { throw Object.assign(new Error('runtime_database_url_invalid'), { status: 503 }); }
   if (!['mongodb:','mongodb+srv:'].includes(url.protocol)) throw Object.assign(new Error('runtime_database_url_invalid'), { status: 503 });
+  if (process.env.NODE_ENV === 'production' && ['localhost','127.0.0.1','::1'].includes(url.hostname)) throw Object.assign(new Error('runtime_database_localhost_forbidden'), { status: 503 });
   if (process.env.NODE_ENV === 'production' && url.protocol === 'mongodb:' &&
-      !['localhost','127.0.0.1'].includes(url.hostname) && url.searchParams.get('tls') !== 'true' &&
-      url.searchParams.get('ssl') !== 'true') {
+      url.searchParams.get('tls') !== 'true' && url.searchParams.get('ssl') !== 'true') {
     throw Object.assign(new Error('runtime_database_tls_required'), { status: 503 });
   }
 }
