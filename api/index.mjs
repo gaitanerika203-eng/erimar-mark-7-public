@@ -18,8 +18,6 @@ export default async function handler(req,res){
  if(path==='/api/ai/status'||path==='/api/ai/code-assist')return await handleAIRequest(req,res,path);
  if(path==='/api/erimar-style/bookstack-search')return await handleErimarStyleBookStackSearch(req,res);
  if(path==='/api/erimar-vitrina/bookstack-search')return await handleErimarStyleBookStackSearch(req,res,{caller:'vitrina'});
- if(path==='/api/erimar-style/bookstack-search')return await handleErimarStyleBookStackSearch(req,res);
- if(path==='/api/erimar-vitrina/bookstack-search')return await handleErimarStyleBookStackSearch(req,res,{caller:'vitrina'});
  if(path==='/api/nexus-cell/status'&&req.method==='GET')return res.status(200).json({
    service:'nexus-cell-driver-bridge',status:'setup-required',mode:'local-bots-fallback',
    remote_ai_enabled:false,reason:'driver_bridge_not_configured',
