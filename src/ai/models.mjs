@@ -1,6 +1,7 @@
 import { generateText } from 'ai';
 import { createGroq } from '@ai-sdk/groq';
 import { createHash, timingSafeEqual } from 'node:crypto';
+import { gatewayStatus } from '../gateway.mjs';
 
 export const GROQ_MODEL_ID = 'openai/gpt-oss-120b';
 
@@ -25,6 +26,9 @@ export function aiModelStatus(env = process.env) {
   // This is an operator attestation, not an API-verifiable billing guarantee.
   const freeTierConfirmed = env.MARK7_AI_GROQ_FREE_TIER_CONFIRMED === 'true';
   const available = enabled && authConfigured && credentialConfigured && freeTierConfirmed;
+  const relay = gatewayStatus(env);
+  const marebReadOnlyConfigured = relay.relay.ready &&
+    configured(env.MARK7_STYLE_RESEARCH_API_TOKEN, 32);
 
   return {
     enabled,
@@ -38,6 +42,30 @@ export function aiModelStatus(env = process.env) {
       available
     },
     mode: 'code-proposal-only',
+    pillars: {
+      groq: {
+        role: 'model-inference',
+        status: available ? 'configured' : 'setup-required',
+        available,
+        mode: 'proposal-only'
+      },
+      codex: {
+        role: 'engineering-agent',
+        status: 'external-cli-only',
+        available: false,
+        runtimeConnected: false,
+        repositoryWrites: false,
+        requiresIsolatedWorker: true
+      },
+      mareb: {
+        role: 'orchestration-and-policy',
+        status: marebReadOnlyConfigured ? 'configured-unverified' : 'setup-required',
+        available: false,
+        bookstackSearchConfigured: marebReadOnlyConfigured,
+        scope: 'read-only-bookstack-relay',
+        writesEnabled: false
+      }
+    },
     safety: {
       providerKeysRemainServerSide: true,
       openRouterEnabled: false,
