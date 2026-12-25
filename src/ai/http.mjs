@@ -55,7 +55,9 @@ export async function handleAIRequest(req, res, path, env = process.env) {
     if (typeof res.setHeader === 'function') res.setHeader('Allow', 'POST');
     return send(res, 405, { error: 'method_not_allowed' });
   }
-  const isProposal = path === '/api/ai/proposal';\n  const authorizationEnv = isProposal ? { ...env, MARK7_AI_API_TOKEN: env.MARK7_AI_VITRINA_TOKEN } : env;\n  if (!isAuthorizedAIRequest(req.headers?.authorization, authorizationEnv)) {
+  const isProposal = path === '/api/ai/proposal';
+  const authorizationEnv = isProposal ? { ...env, MARK7_AI_API_TOKEN: env.MARK7_AI_VITRINA_TOKEN } : env;
+  if (!isAuthorizedAIRequest(req.headers?.authorization, authorizationEnv)) {
     return send(res, 401, { error: 'unauthorized' });
   }
   if (!/^application\/json(?:\s*;|\s*$)/i.test(req.headers?.['content-type'] || '')) {
@@ -66,7 +68,6 @@ export async function handleAIRequest(req, res, path, env = process.env) {
   if (parsed.error === 'payload_too_large') return send(res, 413, { error: parsed.error });
   if (parsed.error) return send(res, 400, { error: parsed.error });
   const body = parsed.value;
-  const isProposal = path === '/api/ai/proposal';
   const allowedKeys = isProposal ? ['task', 'prompt', 'context', 'language', 'application_instructions'] : ['prompt', 'context', 'language'];
   if (!body || typeof body !== 'object' || Array.isArray(body) ||
       Object.keys(body).some(key => !allowedKeys.includes(key))) {
