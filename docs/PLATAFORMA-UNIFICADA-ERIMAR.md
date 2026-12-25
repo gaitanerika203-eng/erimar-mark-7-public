@@ -118,3 +118,11 @@ Las herramientas se publican como endpoints privados autenticados o como accione
 - Groq usa solo la configuración ya autorizada; no añadir cuotas artificiales ni activar facturación.
 - No arrancar workers o despliegues cloud de pago sin autorización.
 - Guardar los trabajos en MongoDB/NEXUS o el store persistente autorizado, no solo en arrays de proceso.
+
+## Los tres pilares de ERIMAR: Groq, Codex y MAREB
+
+- **Groq — motor de inferencia.** El asistente de App 7 genera propuestas de código con openai/gpt-oss-120b cuando la función, el token privado, la clave de Groq y la confirmación del nivel gratuito están habilitados. No se permite fallback pagado.
+- **Codex — agente de ingeniería.** La ruta documentada hoy es Codex CLI/SDK administrado por el operador en un entorno de desarrollo y puede usar Groq como proveedor personalizado. No existe todavía un worker Codex persistente conectado al servidor público de App 7; por tanto, el endpoint no puede afirmar que edita archivos, ejecuta comandos o crea commits.
+- **MAREB — control y coordinación.** App 7 se conecta inicialmente a STYLE mediante el relay de BookStack de solo lectura del PR #17. Que el relay esté configurado no prueba que Dify responda y no habilita acciones de escritura ni un coordinador de tareas remoto.
+
+GET /api/ai/status reporta estos tres pilares por separado. configured-unverified significa que existen los ajustes mínimos, no que se haya completado una llamada real. La API pública sigue siendo plan-only y el asistente Groq sigue siendo proposal-only hasta que un worker aislado, almacenamiento por propietario y pruebas E2E sean implementados.
