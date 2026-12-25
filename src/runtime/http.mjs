@@ -57,7 +57,7 @@ async function executeRoute(req, path, env, ownerUid) {
     const input = validateProjectInput(parsed.value);
     const key = validateIdempotencyKey(req.headers?.['idempotency-key']);
     const existing = await store.projects.findOne({ ownerUid, idempotencyKey: key });
-    if (existing) { const { _id, ownerUid: _ownerUid, idempotencyKey: _idem, ...project } = existing; void _id; void _ownerUid; void _idem; return { status: 200, body: { project, reused: true } }; }
+    if (existing) { if (existing.slug !== input.slug || existing.name !== input.name || existing.template !== input.template || existing.description !== input.description) return {status:409,body:{error:'idempotency_key_conflict'}}; const { _id, ownerUid: _ownerUid, idempotencyKey: _idem, ...project } = existing; void _id; void _ownerUid; void _idem; return { status: 200, body: { project, reused: true } }; }
     const now = new Date();
     const doc = { id: makeId(), ownerUid, idempotencyKey: key, ...input, state: 'active', version: 1, createdAt: now, updatedAt: now };
     try { await store.projects.insertOne(doc); }
@@ -99,7 +99,7 @@ async function executeRoute(req, path, env, ownerUid) {
       catch (error) {
         if (error?.code === 11000) {
           const existing = await store.tasks.findOne({ ownerUid, idempotencyKey: key }, { projection: { _id: 0 } });
-          if (existing && existing.projectId === projectId && existing.type === input.type && existing.goal === input.goal) { const { _id, ownerUid: _ownerUid, idempotencyKey: _idem, ...task } = existing; void _id; void _ownerUid; void _idem; return { status: 200, body: { task, reused: true } }; }
+          if (existing && existing.projectId === projectId && existing.type === input.type && existing.goal === input.goal && JSON.stringify(existing.requirements || []) === JSON.stringify(input.requirements) && JSON.stringify(existing.metadata || {}) === JSON.stringify(input.metadata)) { const { _id, ownerUid: _ownerUid, idempotencyKey: _idem, ...task } = existing; void _id; void _ownerUid; void _idem; return { status: 200, body: { task, reused: true } }; }
           return { status: 409, body: { error: 'idempotency_key_conflict' } };
         }
         throw error;
@@ -117,7 +117,7 @@ async function executeRoute(req, path, env, ownerUid) {
       const input = validateCheckpoint(parsed.value);
       const key = validateIdempotencyKey(req.headers?.['idempotency-key']);
       const prior = await store.checkpoints.findOne({ ownerUid, idempotencyKey: key });
-      if (prior) { const { _id, ownerUid: _ownerUid, idempotencyKey: _idem, snapshot, ...checkpoint } = prior; void _id; void _ownerUid; void _idem; void snapshot; return { status: 200, body: { checkpoint, reused: true } }; }
+      if (prior) { if (prior.projectId !== projectId || prior.sha256 !== input.sha256) return {status:409,body:{error:'idempotency_key_conflict'}}; const { _id, ownerUid: _ownerUid, idempotencyKey: _idem, snapshot, ...checkpoint } = prior; void _id; void _ownerUid; void _idem; void snapshot; return { status: 200, body: { checkpoint, reused: true } }; }
       const now = new Date();
       const doc = { id: makeId(), ownerUid, projectId, idempotencyKey: key, ...input, createdAt: now };
       try { await store.checkpoints.insertOne(doc); } catch(error) { if(error?.code===11000) return {status:409,body:{error:'idempotency_key_conflict'}}; throw error; }
